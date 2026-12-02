@@ -249,3 +249,28 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 .brand-meta .slug { margin-top: 0; white-space: nowrap; }
 .topbar-acts { flex: none; }
 @media (max-width: 1100px) { .topbar { flex-wrap: wrap; } }
+
+/* ---- 19. Üst bar: tarih + sağda durum yığını ---- */
+.brand-meta .slug { font-size: var(--fs-13); letter-spacing: .06em; color: var(--ink-faint); }
+.status-stack { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); margin-right: var(--space-2); }
+
+/* ---- 20. Kapasite kartı ---- */
+.cap-card { display: flex; flex-direction: column; }
+.cap-label { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: var(--space-3); }
+.cap-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-8); align-items: center; margin-top: var(--space-4); }
+.cap-team .hint-text { margin-top: var(--space-3); }
+.cap-math { display: flex; flex-direction: column; border-left: 1px solid var(--line); padding-left: var(--space-7); }
+.cap-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding: var(--space-2-5) 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-base); color: var(--ink-soft); }
+.cap-row b { font-size: var(--fs-lg); color: var(--ink); font-weight: 600; white-space: nowrap; }
+.cap-row b.neg { color: var(--danger); }
+.cap-row.total { border-bottom: 0; padding-top: var(--space-3-5); color: var(--ink); font-weight: 600; }
+.cap-row.total b { font-size: var(--fs-2xl); color: var(--accent); font-weight: 720; }
+.cap-adj { margin-top: auto; padding-top: var(--space-5); border-top: 1px solid var(--line-soft); }
+.cap-adj .chips { margin-top: 0; }
+.cap-card .cap-grid + .cap-adj { margin-top: var(--space-6); }
+
+/* ---- 21. Gösterge: yazı yayın içinde ---- */
+.gauge svg { max-width: 460px; }
+.gauge-read { bottom: var(--space-5); }
+.gauge-read .pct { font-size: var(--fs-5xl); line-height: 1; }
+.gauge-read .pct small { font-size: var(--fs-2xl); }

@@ -33,13 +33,14 @@
       <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="5" height="16" rx="2" fill="var(--accent)"/><rect x="9.5" y="4" width="5" height="11" rx="2" fill="var(--info)"/><rect x="16" y="4" width="5" height="7" rx="2" fill="var(--size-xxl)"/></svg></span>
       <div>
         <b>Design Sprint Planlama</b>
-        <div class="brand-meta"><span class="slug" id="weekLabel">HAFTA —</span>
-          <span class="conn-status" id="capStatus"><span class="dot"></span><span>—</span></span>
-          <span class="conn-status" id="modeStatus"><span class="dot"></span><span>—</span></span>
-          <span class="conn-status" id="sheetStatus"><span class="dot"></span><span>Sheet yükleniyor</span></span></div>
+        <div class="brand-meta"><span class="slug" id="dateLabel">—</span></div>
       </div>
     </div>
     <div class="topbar-acts">
+      <div class="status-stack">
+        <span class="conn-status" id="modeStatus"><span class="dot"></span><span>—</span></span>
+        <span class="conn-status" id="sheetStatus"><span class="dot"></span><span>Sheet yükleniyor</span></span>
+      </div>
       <button class="btn" id="syncBtn" data-tip="Google Sheet'ten yeniden çek">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Yenile
       </button>
@@ -71,16 +72,21 @@
     </div>
 
     <div class="top-grid">
-      <div class="card rise">
+      <div class="card cap-card rise">
         <div class="eyebrow">Ekip kapasitesi</div>
-        <div class="cap-line">
-          <div class="stepper"><button class="btn owner-only" id="dMinus" aria-label="Azalt">−</button><output id="dCount">6</output><button class="btn owner-only" id="dPlus" aria-label="Artır">+</button></div>
-          <div class="formula">
-            <div><span id="fBase">36 SP</span> <span class="faint">baz · tasarımcı × 6</span></div>
-            <div><span class="neg" id="fDed">− 0 SP</span> <span class="faint">uygunluk</span> = <span class="res" id="fNet">36 SP</span> <span class="faint">net</span></div>
+        <div class="cap-grid">
+          <div class="cap-team">
+            <div class="cap-label">Tasarımcı</div>
+            <div class="stepper"><button class="btn owner-only" id="dMinus" aria-label="Azalt">−</button><output id="dCount">6</output><button class="btn owner-only" id="dPlus" aria-label="Artır">+</button></div>
+            <div class="hint-text">Kişi başı haftalık 6 SP</div>
+          </div>
+          <div class="cap-math">
+            <div class="cap-row"><span>Baz kapasite</span><b class="mono" id="fBase">36 SP</b></div>
+            <div class="cap-row"><span>Uygunluk düşümü</span><b class="mono neg" id="fDed">− 0 SP</b></div>
+            <div class="cap-row total"><span>Net kapasite</span><b class="mono" id="fNet">36 SP</b></div>
           </div>
         </div>
-        <div class="chips" id="adjList"></div>
+        <div class="cap-adj"><div class="cap-label">Uygunluk</div><div class="chips" id="adjList"></div></div>
       </div>
 
       <div class="card gauge rise" id="gauge" style="animation-delay:.06s">
@@ -88,7 +94,6 @@
         <svg viewBox="0 0 300 165">
           <path class="track" d="M25 150 A125 125 0 0 1 275 150" fill="none" stroke-width="20" stroke-linecap="round"/>
           <path class="val" id="gVal" d="M25 150 A125 125 0 0 1 275 150" fill="none" stroke-width="20" stroke-linecap="round" stroke-dasharray="392.7" stroke-dashoffset="392.7"/>
-          <g id="gTicks"></g>
         </svg>
         <div class="gauge-read"><div class="pct"><span id="gPct" data-n="0">0</span><small>%</small></div><div class="sub" id="gSub">0 / 0 SP</div></div>
       </div>
@@ -344,7 +349,6 @@ const emptyRep = (t,s) => `<div class="empty-rep"><svg class="empty-ico" viewBox
 function render(){
   const c = calc(), st = status(c.pct);
   // üst bar
-  const cs = $("capStatus"); cs.className = "conn-status "+st.cls; cs.lastElementChild.textContent = st.t;
   const ss = $("sheetStatus");
   ss.className = "conn-status "+(D.error?"warn":D.syncedAt?"ok":"");
   ss.lastElementChild.textContent = D.error ? D.error : D.syncedAt ? `Sheet bağlı · ${rel(D.syncedAt)}` : "Sheet yükleniyor";
@@ -409,7 +413,7 @@ function renderHist(){
   $("histCount").textContent = H.length;
   $("hist").innerHTML = H.length ? H.map((h,i)=>{ const d=new Date(h.created_at); const added=arr(h.newly_planned_items), ex=arr(h.existing_sprint_items), pct=num(h.usage_percentage);
     return `<div class="card rise hcard" data-h="${i}" style="animation-delay:${Math.min(i,8)*.04}s;cursor:pointer">
-      <div class="eyebrow">Hafta ${isoWeek(d)} · ${esc(up(d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})))}</div>
+      <div class="eyebrow">${esc(longDate(d))}</div>
       <div class="title sm">${fmt(num(h.planned_sp))} / ${fmt(num(h.net_capacity))} SP</div>
       <div class="progress" style="margin:var(--space-4) 0"><i style="width:${Math.min(100,pct)}%;${pct>100?"background:var(--danger)":pct>90?"background:var(--warn)":""}"></i></div>
       <div class="sub">${num(h.designer_count)} tasarımcı · ${added.length+ex.length} iş · %${pct} dolu</div>
@@ -420,7 +424,7 @@ function renderHist(){
 function openHist(i){
   const h=H[i], d=new Date(h.created_at), rows=(l,o)=>arr(l).map(t=>`<tr><td class="mono">${esc(t.work_id||"—")}</td><td>${esc(t.project)}</td><td>${esc(t.product_owner||"")}</td><td class="num"><span class="badge ${o==="new"?"green":"blue"}">${esc(t.size||"—")}</span></td><td class="num mono">${fmt(num(t.story_point))}</td></tr>`).join("");
   const adj=arr(h.availability_adjustments);
-  $("histBody").innerHTML = `<div class="eyebrow">Hafta ${isoWeek(d)} · ${esc(up(d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})))}${h.planning_time?` · ${esc(h.planning_time)}`:""}</div>
+  $("histBody").innerHTML = `<div class="eyebrow">${esc(longDate(d))}${h.planning_time?` · ${esc(h.planning_time)}`:""}</div>
     <h3>Sprint planlaması</h3>
     <div class="bignums" style="grid-template-columns:repeat(4,1fr)">${[["Net kapasite",fmt(num(h.net_capacity)),"SP"],["Planlanan",fmt(num(h.planned_sp)),"SP"],["Doluluk","%"+num(h.usage_percentage),""],["Tasarımcı",num(h.designer_count),""]].map(([k,n,u])=>`<div class="bignum"><div class="n sm">${n}<span class="u">${u}</span></div><div class="k">${k}</div></div>`).join("")}</div>
     ${adj.length?`<div class="chips" style="margin:0 0 var(--space-4)">${adj.map(a=>`<span class="chip on">${esc(up(a.type||""))} <span class="chip-n">${num(a.count)}K · ${fmt(num(a.days))}G</span></span>`).join("")}</div>`:""}
@@ -485,13 +489,14 @@ $("adjSave").onclick = ()=>{ const count=+$("adjCount").value, days=+$("adjDays"
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
 const MON=["OCA","ŞUB","MAR","NİS","MAY","HAZ","TEM","AĞU","EYL","EKİ","KAS","ARA"];
 const now=new Date(), wd=(now.getDay()+6)%7, mon=new Date(now); mon.setDate(now.getDate()-wd); const fri=new Date(mon); fri.setDate(mon.getDate()+4);
-$("weekLabel").textContent = `HAFTA ${isoWeek(now)} · ${mon.getDate()} ${MON[mon.getMonth()]} – ${fri.getDate()} ${MON[fri.getMonth()]}`;
-$("gTicks").innerHTML = Array.from({length:11},(_,i)=>{const a=Math.PI*(1-i/10), ra=104, rb=97; return `<line class="tick" x1="${150+ra*Math.cos(a)}" y1="${150-ra*Math.sin(a)}" x2="${150+rb*Math.cos(a)}" y2="${150-rb*Math.sin(a)}" stroke-width="2" stroke-linecap="round"/>`}).join("");
+const longDate = d => up(d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric",weekday:"long"}));
+const paintDate = ()=> $("dateLabel").textContent = longDate(new Date());
+paintDate(); setInterval(paintDate, 60000);
 
 // kapanış
 function openClose(){
   const c = calc();
-  $("mDate").textContent = `HAFTA ${isoWeek(now)} · ${up(now.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}))}`;
+  $("mDate").textContent = longDate(new Date());
   $("mSum").innerHTML = [["Net kapasite",fmt(c.net),"SP"],["Planlanan",fmt(c.planned),"SP"],["Doluluk","%"+c.pct,""],["Devam eden",D.prog.length,"iş"],["Yeni eklenen",c.added.length,"iş"],["Backlog'da kalan",c.backlog.length,"iş"]]
     .map(([k,n,u])=>`<div class="bignum"><div class="n sm">${n}<span class="u">${u}</span></div><div class="k">${k}</div></div>`).join("");
   const w=[]; if(c.need) w.push(`${c.need} işin eforu girilmedi; kapasite hesabına dahil değil.`);
