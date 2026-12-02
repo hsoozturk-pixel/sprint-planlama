@@ -275,22 +275,41 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 .gauge-read .pct { font-size: var(--fs-5xl); line-height: 1; }
 .gauge-read .pct small { font-size: var(--fs-2xl); }
 
-/* ---- 22. İsimli imleçler (playbook'taki ekip imleçleri) ---- */
-.cursors { position: fixed; inset: 0; z-index: 38; pointer-events: none; overflow: hidden; }
-.cur { position: absolute; left: 0; top: 0; z-index: 2; display: flex; align-items: flex-start; transition-property: transform, opacity; transition-timing-function: var(--ease-smooth); will-change: transform; }
-.cur svg { width: 26px; height: 26px; flex: none; fill: var(--cc); stroke: var(--bg); stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
-.cur-name { margin: 18px 0 0 -6px; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-pill); background: var(--cc); color: var(--accent-ink); font-size: var(--fs-13); font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
-.cur-say { position: absolute; left: 30px; top: 50px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border-top-left-radius: var(--radius-xs); background-color: var(--surface-2); border: 1px solid var(--cc); color: var(--ink); font-size: var(--fs-base); font-weight: 600; white-space: nowrap; opacity: 0; transform: translateY(-4px) scale(.9); transform-origin: top left; transition: opacity var(--dur-fast), transform var(--dur) var(--ease-smooth); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
-.cur.talk .cur-say { opacity: 1; transform: none; }
-.cur.bye { opacity: 0; transition-duration: 900ms, 600ms !important; }
-
-.ghost-card { position: fixed; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-4-5); border-radius: var(--radius-lg); background-color: var(--surface-2); border: 1px solid var(--accent-line); color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.35); transition-property: transform, box-shadow, opacity; transition-duration: var(--dur); transition-timing-function: var(--ease-smooth); }
-.ghost-card .mono { font-size: var(--fs-sm); color: var(--ink-faint); }
-.ghost-card b { font-size: var(--fs-lg); font-weight: 650; line-height: 1.3; }
-.ghost-card.lift { transform: translateY(-10px) rotate(-3deg) scale(1.03); box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 0 0 2px var(--accent); }
-.ghost-card.drop { opacity: 0; }
-.kitem.incoming { visibility: hidden; }
-.kitem.landed { animation: landed .7s var(--ease-smooth); }
-@keyframes landed { 0% { box-shadow: 0 0 0 2px var(--accent), 0 0 40px color-mix(in srgb, var(--accent) 40%, transparent); transform: scale(1.03); } 100% { box-shadow: 0 8px 24px rgba(0,0,0,.35); transform: none; } }
-.kitem.peek { border-color: var(--line-hover); transform: translateY(-3px); }
-@media (prefers-reduced-motion: reduce) { .cursors { display: none; } }
+/* ---- 22. Yumurta ekip (doluluk göstergesinin altında) ---- */
+.gauge-dial { position: relative; width: 100%; display: flex; justify-content: center; }
+.gauge-dial .gauge-read { bottom: var(--space-2); }
+.egg-stage {
+  position: relative; width: 100%; display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4); margin-top: var(--space-4); padding: var(--space-8) var(--space-3) var(--space-3);
+  border-top: 1px dashed var(--line); min-height: 170px;
+}
+.egg { position: relative; width: 78px; display: flex; flex-direction: column; align-items: center; }
+.egg svg { width: 64px; height: 86px; overflow: visible; animation: eggBob 2.6s var(--ease-smooth) var(--d) infinite; transform-origin: 50% 95%; }
+.egg-body { fill: var(--egg); stroke: color-mix(in srgb, var(--egg) 60%, var(--bg)); stroke-width: 1.5; }
+.egg-shine { fill: rgba(255,255,255,.28); }
+.egg-shadow { fill: rgba(0,0,0,.35); }
+.egg-eye { fill: var(--accent-ink); }
+.egg-mouth { fill: none; stroke: var(--accent-ink); stroke-width: 2.6; stroke-linecap: round; transition: d var(--dur); }
+.egg-cheek { fill: var(--danger); opacity: 0; transition: opacity var(--dur); }
+.egg-sweat { fill: var(--info); opacity: 0; transition: opacity var(--dur); }
+.egg-name { margin-top: var(--space-1); font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-soft); white-space: nowrap; }
+.egg[data-mood="worried"] .egg-sweat { opacity: .9; }
+.egg[data-mood="stressed"] .egg-sweat { opacity: 1; }
+.egg[data-mood="stressed"] .egg-cheek { opacity: .55; }
+.egg[data-mood="stressed"] svg { animation: eggShake .5s linear infinite; }
+.egg[data-mood="happy"] .egg-cheek { opacity: .25; fill: var(--size-m); }
+@keyframes eggBob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-2deg); } }
+@keyframes eggShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.egg.hop svg { animation: eggHop .55s var(--ease-smooth); }
+@keyframes eggHop { 0% { transform: translateY(0) scale(1,1); } 30% { transform: translateY(0) scale(1.08,.9); } 60% { transform: translateY(-14px) scale(.95,1.06); } 100% { transform: translateY(0) scale(1,1); } }
+.egg-say {
+  position: absolute; bottom: calc(100% - 6px); left: 50%; z-index: 3; width: max-content; max-width: 220px;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background-color: var(--surface-2); border: 1px solid var(--egg);
+  color: var(--ink); font-size: var(--fs-13); font-weight: 600; line-height: 1.3; text-align: center;
+  opacity: 0; transform: translate(-50%, 6px) scale(.9); transform-origin: 50% 100%; pointer-events: none;
+  transition: opacity var(--dur-fast), transform var(--dur) var(--ease-smooth); box-shadow: 0 10px 24px rgba(0,0,0,.4);
+}
+.egg-say::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--egg); }
+.egg.talk .egg-say { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.egg.talk { z-index: 4; }
+@media (prefers-reduced-motion: reduce) { .egg svg { animation: none !important; } }
