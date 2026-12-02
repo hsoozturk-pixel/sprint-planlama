@@ -193,6 +193,11 @@
       <button class="btn btn-primary btn-lg" id="teamAdd" style="flex:none">Ekle</button>
     </div>
     <div id="teamList"></div>
+    <div class="cap-adj" style="margin-top:var(--space-6)">
+      <div class="cap-label">Tasarımcı sayılmayanlar</div>
+      <p class="sub" style="margin-bottom:var(--space-3)">Sheet'te Process Owner olarak geçen ama tasarımcı olmayan kişileri işaretleyin; kartlardan ve ekip yükünden çıkarılır.</p>
+      <div class="chips" id="ndList"></div>
+    </div>
     <div class="modal-acts"><button class="btn btn-lg" data-close>Kapat</button></div>
   </div>
 </div>
@@ -260,11 +265,14 @@ async function tab(name){
   const rows = parseCSV(await res.text()); const head = rows[0].map(h=>h.trim());
   return rows.slice(1).map(r => { const o = {_id:(r[0]||"").trim(), _raw:r.join("")}; head.forEach((h,i)=>{ if(h) o[h]=(r[i]||"").trim(); }); return o; });
 }
+let NON_DESIGNERS = new Set();     // Supabase app_config.non_designers (JSON dizi)
+const normName = n => n.trim().toLocaleLowerCase("tr");
+const isDesigner = n => !NON_DESIGNERS.has(normName(n));
 const splitOwners = s => (s||"").split(/,|&/).map(x=>x.trim()).filter(Boolean);
 function toItem(o){
   const name = o["Project Name"]||"", id = /^[A-Z]+-\d+/.test(o._id) ? o._id : "";
   return {key:id||name, id, name, po:o["PO"]||"", channels:(o["Channels"]||"").split(",").map(x=>x.trim()).filter(Boolean),
-    owners:splitOwners(o["Process Owner"]), sheetSize:SHEET_SIZE[(o["Project Size"]||"").toLowerCase()]||""};
+    allOwners:splitOwners(o["Process Owner"]), owners:splitOwners(o["Process Owner"]).filter(isDesigner), sheetSize:SHEET_SIZE[(o["Project Size"]||"").toLowerCase()]||""};
 }
 async function sync(){
   if(!SHEET_ID) return;
@@ -451,7 +459,7 @@ function moveTo(key, add){
 document.addEventListener("click", e=>{
   const t = e.target;
   if(!canEdit && t.closest(".szb,.move,[data-rm],#adjOpen")) return;
-  const sz = t.closest(".szb"); if(sz){ setSize(sz.closest(".kitem").dataset.key, sz.dataset.size); render(); return; }
+  const sz = t.closest(".kitem .szb"); if(sz){ setSize(sz.closest(".kitem").dataset.key, sz.dataset.size); render(); return; }
   const mv = t.closest(".move"); if(mv){ moveTo(mv.closest(".kitem").dataset.key, mv.dataset.act==="add"); return; }
   if(t.closest("#adjOpen")){ openAdj(); return; }
   const rm = t.closest("[data-rm]"); if(rm){ S.adjs.splice(+rm.dataset.rm,1); save(); render(); return; }
@@ -585,6 +593,8 @@ function gate(view, email=""){
   }
 }
 async function loadCloud(){
+  const nd = await sb.from("app_config").select("value").eq("key","non_designers").maybeSingle();
+  try{ NON_DESIGNERS = new Set((JSON.parse(nd.data?.value || "[]")).map(normName)); }catch{ NON_DESIGNERS = new Set(); }
   const cfg = await sb.from("app_config").select("value").eq("key","sheet_id").maybeSingle();
   const raw = (cfg.data?.value || "").trim();
   SHEET_ID = (raw.match(/\/d\/([A-Za-z0-9_-]{20,})/) || raw.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1] || null;
@@ -668,7 +678,16 @@ async function loadTeam(){
   $("teamList").innerHTML = data.length ? data.map(r=>`<div class="list-row" style="padding:var(--space-3) var(--space-4);margin-bottom:var(--space-2)"><span class="avatar" style="background:var(${AV[hash(r.email)%AV.length]});color:var(--accent-ink);font-size:var(--fs-sm);font-weight:700">${esc(initials(r.email.split("@")[0].replace(/[._-]/g," ")))}</span><div class="grow">${esc(r.email)}</div><button class="icon-btn danger" data-del="${esc(r.email)}" data-tip="Erişimi kaldır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`).join("")
     : emptyRep("Henüz kimse eklenmedi","Ekip üyelerinin e-posta adreslerini yukarıdan ekleyin.");
 }
-$("teamBtn").onclick = ()=>{ $("teamModal").classList.add("on"); loadTeam(); setTimeout(()=>$("teamEmail").focus(), 50); };
+function drawND(){
+  const names = [...new Map([...D.backlog, ...D.prog].flatMap(i=>i.allOwners||[]).map(n=>[normName(n), n])).values()].sort((a,b)=>a.localeCompare(b,"tr"));
+  $("ndList").innerHTML = names.length ? names.map(n=>{ const off=!isDesigner(n); return `<button class="chip ${off?"on":""}" data-nd="${esc(n)}"><span class="chip-dot" style="background:${off?"var(--danger)":"var(--ok)"}"></span>${esc(n)}${off?` <span class="chip-n">TASARIMCI DEĞİL</span>`:""}</button>`; }).join("") : `<span class="faint">Sheet'te Process Owner bulunamadı.</span>`;
+}
+$("ndList").onclick = async e=>{ const b=e.target.closest("[data-nd]"); if(!b) return;
+  const k=normName(b.dataset.nd), next=new Set(NON_DESIGNERS); next.has(k) ? next.delete(k) : next.add(k);
+  const {error} = await sb.from("app_config").upsert({key:"non_designers", value:JSON.stringify([...next])});
+  if(error) return toast("Kaydedilemedi: "+error.message, "err");
+  NON_DESIGNERS = next; drawND(); await sync(); };
+$("teamBtn").onclick = ()=>{ $("teamModal").classList.add("on"); loadTeam(); drawND(); setTimeout(()=>$("teamEmail").focus(), 50); };
 async function addTeam(){
   const el=$("teamEmail"), v=el.value.trim().toLowerCase();
   if(!/^\S+@\S+\.\S+$/.test(v)){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake"); return; }
