@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022204">
-<link rel="stylesheet" href="sprint.css?v=202612022204">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022212">
+<link rel="stylesheet" href="sprint.css?v=202612022212">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -14,6 +14,12 @@
     <feGaussianBlur in="noise" stdDeviation="2" result="blurredNoise"/>
     <feDisplacementMap in="SourceGraphic" in2="blurredNoise" scale="42" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
+</svg>
+<svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
+  <defs>
+    <radialGradient id="eggShade" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
+    <radialGradient id="eggShine" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
 </svg>
 <div class="aurora"><i></i><i></i><i></i></div>
 
@@ -573,7 +579,12 @@ const recent = [];                       // son söylenenler tekrar edilmesin
 function fresh(list){ const ok = list.filter(x=>!recent.includes(x)); const v = pickOne(ok.length ? ok : list); recent.push(v); if(recent.length > 40) recent.shift(); return v; }
 const loads = () => { const per = {}; calc().sprint.forEach(it=>{ const os=it.owners; if(!os.length) return; const sh=(spOf(it)||0)/os.length; os.forEach(o=>per[o]=(per[o]||0)+sh); }); return per; };
 const moodOf = load => load<=SP_PER_DESIGNER*.6 ? "happy" : load<=SP_PER_DESIGNER*.9 ? "calm" : load<=SP_PER_DESIGNER ? "worried" : "stressed";
-const MOUTH = {happy:"M23 51q7 7 14 0", calm:"M24 53h12", worried:"M24 55q6-4 12 0", stressed:"M23 57q7-8 14 0"};
+const FACE = {   // kaş ve ağız, ruh haline göre
+  happy:    {brows:["M14 26q6-5 12-1","M34 25q6-4 12 1"], mouth:"M26 51q4 5 8 0"},
+  calm:     {brows:["M14 25h12","M34 25h12"],            mouth:"M27 52h6"},
+  worried:  {brows:["M14 27l12-4","M34 23l12 4"],        mouth:"M26 53q4-4 8 0"},
+  stressed: {brows:["M14 22l12 5","M34 27l12-5"],        mouth:"M26 54q4-6 8 0q-4 3-8 0z"}
+};
 const short = n => n.length > 34 ? n.slice(0,32).trim()+"…" : n;
 
 // backlog ve devam eden işler hakkında yorumlar (kişiler değil işler eleştirilir)
@@ -599,18 +610,24 @@ function critique(){
   return out;
 }
 
+const EGG_PATH = "M30 3C15 3 5 30 5 47c0 15 11 26 25 26s25-11 25-26C55 30 45 3 30 3z";
 function eggSvg(mood){
+  const f = FACE[mood], dx = (Math.random()*3-1.5).toFixed(1), dy = (-1-Math.random()*1.2).toFixed(1);
+  const eye = cx => `<circle class="egg-eye-w" cx="${cx}" cy="36" r="7.6"/><circle class="egg-eye-p" cx="${(cx+ +dx).toFixed(1)}" cy="${(36+ +dy).toFixed(1)}" r="3.3"/><circle class="egg-eye-g" cx="${(cx+ +dx-1).toFixed(1)}" cy="${(36+ +dy-1.2).toFixed(1)}" r=".9"/>`;
   return `<svg viewBox="0 0 70 92" aria-hidden="true">
-    <g class="egg-hand egg-hand--l"><ellipse cx="9" cy="64" rx="7" ry="5.5"/></g>
+    <g class="egg-arm egg-arm--l"><path d="M14 50Q5 54 9 64"/><circle cx="9" cy="64" r="2.8"/></g>
+    <g class="egg-arm egg-arm--r"><path d="M56 50Q65 54 61 64"/><circle cx="61" cy="64" r="2.8"/></g>
     <g transform="translate(5 2)">
-      <path class="egg-body" d="M30 3C15 3 5 30 5 47c0 15 11 26 25 26s25-11 25-26C55 30 45 3 30 3z"/>
-      <ellipse class="egg-shine" cx="20" cy="24" rx="5" ry="9" transform="rotate(-20 20 24)"/>
-      <circle class="egg-eye" cx="22" cy="40" r="2.8"/><circle class="egg-eye" cx="38" cy="40" r="2.8"/>
-      <circle class="egg-cheek" cx="16" cy="47" r="3.6"/><circle class="egg-cheek" cx="44" cy="47" r="3.6"/>
-      <path class="egg-mouth" d="${MOUTH[mood]}" transform="translate(0 -2)"/>
-      <path class="egg-sweat" d="M49 22c2.4 4.4 3.4 7 0 9-3.4-2-2.4-4.6 0-9z"/>
+      <path class="egg-body" d="${EGG_PATH}"/>
+      <path d="${EGG_PATH}" fill="url(#eggShade)"/>
+      <ellipse cx="18" cy="19" rx="6" ry="10" fill="url(#eggShine)" transform="rotate(-24 18 19)"/>
+      <path class="egg-brow" d="${f.brows[0]}"/><path class="egg-brow" d="${f.brows[1]}"/>
+      ${eye(20)}${eye(40)}
+      <path class="egg-beak" d="M26 44.5q4-2.5 8 0l-4 4z"/>
+      <path class="egg-mouth" d="${f.mouth}"/>
+      <path class="egg-blush" d="M10 47l3.5-1.5M12 49l3.5-1.5M46.5 45.5l3.5 1.5M44.5 47.5l3.5 1.5"/>
+      <path class="egg-sweat" d="M50 20c2.4 4.4 3.4 7 0 9-3.4-2-2.4-4.6 0-9z"/>
     </g>
-    <g class="egg-hand egg-hand--r"><ellipse cx="61" cy="64" rx="7" ry="5.5"/></g>
   </svg>`;
 }
 // ekip renkleri sabit sırayla dağıtılır → herkesin rengi farklı

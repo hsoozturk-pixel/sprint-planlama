@@ -279,7 +279,8 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 :root {
   --egg-1: #E5FF55; --egg-2: #5aa9ff; --egg-3: #ff8fb8; --egg-4: #ffb13f; --egg-5: #5ad19a;
   --egg-6: #c08bff; --egg-7: #ff6b5e; --egg-8: #4fd8d8; --egg-9: #f2e3c6; --egg-10: #9db4ff;
-  --peek-w: 70px; --peek-h: 92px; --peek-spring: cubic-bezier(.34,1.56,.64,1);
+  --peek-w: 54px; --peek-h: 71px; --peek-spring: cubic-bezier(.34,1.56,.64,1);
+  --egg-ink: #1b1b22; --egg-beak: #ff8a3d; --egg-blush: #e0567a;
 }
 .gauge-dial { position: relative; width: 100%; display: flex; justify-content: center; }
 .gauge-dial .gauge-read { bottom: var(--space-2); }
@@ -297,20 +298,26 @@ body.locked .peek-layer { display: none; }
 .peeker.out .peeker-egg { transform: translateY(30%); }
 .peeker svg { width: 100%; height: 100%; overflow: visible; }
 
-.egg-body { fill: var(--egg); stroke: color-mix(in srgb, var(--egg) 55%, var(--bg)); stroke-width: 1.5; }
-.egg-hand ellipse { fill: var(--egg); stroke: color-mix(in srgb, var(--egg) 50%, var(--bg)); stroke-width: 1.5; }
-.egg-hand { transform-box: fill-box; transform-origin: 50% 50%; transition: transform var(--dur) var(--ease-smooth); }
-.peeker.wave .egg-hand--r { animation: eggWave .7s var(--ease-smooth) infinite; }
-@keyframes eggWave { 0%,100% { transform: translate(4px,-22px) rotate(-10deg); } 50% { transform: translate(8px,-30px) rotate(18deg); } }
-.egg-shine { fill: rgba(255,255,255,.3); }
-.egg-eye { fill: var(--accent-ink); }
-.egg-mouth { fill: none; stroke: var(--accent-ink); stroke-width: 2.8; stroke-linecap: round; }
-.egg-cheek { fill: var(--danger); opacity: 0; }
+.egg-body { fill: var(--egg); }
+.egg-eye-w { fill: #fff; stroke: var(--egg-ink); stroke-width: 1; }
+.egg-eye-p { fill: var(--egg-ink); }
+.egg-eye-g { fill: #fff; }
+.egg-brow { fill: none; stroke: var(--egg-ink); stroke-width: 2; stroke-linecap: round; }
+.egg-arm path { fill: none; stroke: color-mix(in srgb, var(--egg) 65%, #fff); stroke-width: 2.4; stroke-linecap: round; }
+.egg-arm circle { fill: color-mix(in srgb, var(--egg) 65%, #fff); }
+.egg-beak { fill: var(--egg-beak); }
+.egg-mouth { fill: var(--egg-ink); stroke: var(--egg-ink); stroke-width: 1.8; stroke-linecap: round; fill-opacity: 0; }
+.peeker[data-mood="stressed"] .egg-mouth { fill-opacity: 1; }
+.egg-blush { fill: none; stroke: var(--egg-blush); stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
 .egg-sweat { fill: var(--info); opacity: 0; }
-.peeker[data-mood="happy"] .egg-cheek { opacity: .3; fill: var(--size-m); }
+.egg-arm { transform-box: view-box; transition: transform var(--dur) var(--ease-smooth); }
+.egg-arm--r { transform-origin: 56px 50px; }
+.peeker.wave .egg-arm--r { animation: eggWave .7s var(--ease-smooth) infinite; }
+@keyframes eggWave { 0%,100% { transform: rotate(-125deg); } 50% { transform: rotate(-155deg); } }
+.peeker[data-mood="happy"] .egg-blush { opacity: .9; }
 .peeker[data-mood="worried"] .egg-sweat { opacity: .9; }
 .peeker[data-mood="stressed"] .egg-sweat { opacity: 1; }
-.peeker[data-mood="stressed"] .egg-cheek { opacity: .6; }
+.peeker[data-mood="stressed"] .egg-blush { opacity: 1; stroke: var(--danger); }
 .peeker[data-mood="stressed"].out .peeker-egg svg { animation: eggShake .5s linear infinite; }
 @keyframes eggShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 
