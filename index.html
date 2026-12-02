@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022141">
-<link rel="stylesheet" href="sprint.css?v=202612022141">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022154">
+<link rel="stylesheet" href="sprint.css?v=202612022154">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -55,6 +55,7 @@
   </div>
 
   <!-- SEKMELER -->
+  <div id="tabsSentinel"></div>
   <div class="tabs" id="tabs">
     <button class="on" data-p="board"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/></svg>Pano</button>
     <button data-p="team"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.6c2.4.2 4 1.8 4.6 4.4"/></svg>Ekip Yükü</button>
@@ -98,7 +99,6 @@
         </svg>
         <div class="gauge-read"><div class="pct"><span id="gPct" data-n="0">0</span><small>%</small></div><div class="sub" id="gSub">0 / 0 SP</div></div>
         </div>
-        <div class="egg-stage" id="eggs" aria-label="Ekip"></div>
       </div>
     </div>
 
@@ -212,6 +212,7 @@
 
 
 <div class="toast" id="toast"></div>
+<div class="egg-dock" id="eggs" aria-label="Ekip"></div>
 <canvas id="confetti"></canvas>
 
 <script type="module">
@@ -555,14 +556,21 @@ const pickOne = a => a[Math.random()*a.length|0];
 const sleep = ms => new Promise(r=>setTimeout(r, ms));
 const teamNames = () => [...new Set([...D.prog, ...D.backlog].flatMap(i=>i.owners))].sort((a,b)=>a.localeCompare(b,"tr"));
 const LEVEL = p => p<=50 ? "low" : p<=70 ? "mid" : p<=90 ? "high" : p<=100 ? "full" : "over";
-const TALK = {
-  low:  [["Bu hafta rahat gibi", "Backlog'dan bir şey alalım o zaman"], ["Daha çok yer var!", "Ben bir iş daha alabilirim"], ["Sessiz bir hafta", "Fırtına öncesi sessizlik 😏"]],
-  mid:  [["Güzel gidiyor", "Dengeli bir sprint 👌"], ["Kapasite iyi", "Böyle kalsın"], ["Tam kıvamında", "Haşlanmış gibi 🥚"]],
-  high: [["Dolmaya başladı", "Dikkatli seçelim"], ["Biraz daha olur mu?", "Küçük bir şey belki"], ["Isınıyoruz", "Kabuğum çatlamasın"]],
-  full: [["Sınıra geldik!", "Daha fazla almayalım 😅"], ["Doldu sayılır", "Yeter bence"], ["Kapasite tamam", "Kimse yeni iş açmasın"]],
-  over: [["Bu çok fazla!", "Bir şey çıkaralım"], ["Taşıyoruz!", "Yardım! 🍳"], ["Kabuğum çatlıyor", "Omlet olacağız"]]
+const EGG_COLORS = Array.from({length:10}, (_,i)=>`--egg-${i+1}`);
+const TALK = {   // [soru, cevap] çiftleri; doluluğa göre
+  low:  [["Bu hafta rahat gibi","Backlog'dan bir şey alalım o zaman"],["Daha çok yer var!","Ben bir iş daha alabilirim"],["Sessiz bir hafta","Fırtına öncesi sessizlik 😏"],["Kapasite bomboş","Biri XL bir iş getirsin"],["Bu hızla erken biteriz","Erken biten sprint diye bir şey var mı?"],["Hiç iş yok mu?","Var var, Figma'da bekliyor"],["Çok hafif bir sprint","Tüy gibiyiz 🪶"]],
+  mid:  [["Güzel gidiyor","Dengeli bir sprint 👌"],["Kapasite iyi","Böyle kalsın"],["Tam kıvamında","Haşlanmış gibi 🥚"],["Ne az ne çok","Altın oran bu"],["Ritmi yakaladık","Bozmayalım şimdi"],["Bu tempo iyi","Kahve molası da sığar"]],
+  high: [["Dolmaya başladı","Dikkatli seçelim"],["Biraz daha olur mu?","Küçük bir şey belki"],["Isınıyoruz","Kabuğum çatlamasın"],["Yavaş yavaş doluyor","XL alırsak biteriz"],["Hâlâ yer var ama az","S bir iş olur en fazla"],["Takvim sıkışıyor","Toplantıları azaltsak?"]],
+  full: [["Sınıra geldik!","Daha fazla almayalım 😅"],["Doldu sayılır","Yeter bence"],["Kapasite tamam","Kimse yeni iş açmasın"],["Tıka basa doluyuz","Bir XS bile sığmaz"],["Bu hafta kahve şart","Çift shot ☕☕"],["Plan tamam gibi","Sprinti kapatalım mı?"]],
+  over: [["Bu çok fazla!","Bir şey çıkaralım"],["Taşıyoruz!","Yardım! 🍳"],["Kabuğum çatlıyor","Omlet olacağız"],["Bu sprint sığmaz","Bir işi haftaya atalım"],["Kapasite aşıldı!","Tasarımcı sayısını kontrol edelim"],["Hafta sonu çalışmayız değil mi?","Değil 🙃"]]
 };
+const FUN = ["Figma yine dondu","Bu buton biraz daha sola mı?","Auto layout hayattır","Kim padding'i 13 yaptı?","Token'ı olmayan renk görürsem…","Kahve molası ne zaman?","Pixel perfect olmalı","Bir dakika, prototipi bağlıyorum","Hover state unutulmasın","Dark mode da lazım mı?","Bu ikonu ben çizdim","Grid 8'in katı olsun","Toplantı mı var yine?","Feedback geldi mi?","Mobilde de bakalım","Boş durumu kim tasarladı?","Component'i detach etmeyin lütfen","Lime çok yakıştı bence","Bugün hangi gün?","Ekran paylaşımı açık mı?","Bu kartın gölgesi ne güzel","Layer'ları adlandırdın mı?","Bir versiyon daha mı?","Handoff hazır","Copy'yi kim yazdı?","Kabuğumu yeni boyadım","Ben hep bu renkte miydim?","Yumurta mı tavuktan, tavuk mu yumurtadan?","Benden önce kim vardı burada?","Sağ alt köşe benim yerim"];
+const FUN_REPLY = ["Aynen","Kesinlikle 👍","Hmm…","Bence de","Ben bilmem 🤷","Haklısın","😂","Doğru söylüyor","Bunu konuşmuştuk","Sonra bakarız"];
+const SONGS = ["🎵 Sprint gelir, sprint gider, tasarım kalır 🎵","🎵 Bir piksel sola, bir piksel sağa 🎵","🎵 Lime lime parlıyor ekran 🎶","🎵 Figma'da gece yarısı 🎶","🎵 Token token üstüne, tasarım olur bütün 🎵","🎵 Kabuğumda bir ritim var 🎶","🎵 Padding'im on altı, kalbim seninle 🎵","🎵 Haftaya kalmasın bu iş, hadi bitir 🎶","🎵 Auto layout, auto layout, hayatım düzende 🎵","🎵 PO'ya gitti link, bekliyorum cevap 🎶","🎵 Bir sprint daha geçti, eforlar yerinde 🎵","🎵 Gece gündüz hover, focus, pressed 🎶","🎵 Sarı lime yeşil, sprintim neşeli 🎵","🎵 Kahve bitti, deadline yakın 🎶"];
+const SONG_REPLY = ["👏👏","🎶 la la la","Bis! Bis!","Sesin çok güzel 🥹","Bunu sen mi yazdın?","Eşlik ediyorum 🎶","Konser mi var?","Spotify'a yükle bunu"];
 let eggKeys = "", eggLevel = "", lastPlanned = null, talking = false;
+const recent = [];                       // son söylenenler tekrar edilmesin
+function fresh(list){ const ok = list.filter(x=>!recent.includes(x)); const v = pickOne(ok.length ? ok : list); recent.push(v); if(recent.length > 40) recent.shift(); return v; }
 const loads = () => { const per = {}; calc().sprint.forEach(it=>{ const os=it.owners; if(!os.length) return; const sh=(spOf(it)||0)/os.length; os.forEach(o=>per[o]=(per[o]||0)+sh); }); return per; };
 const moodOf = load => load<=SP_PER_DESIGNER*.6 ? "happy" : load<=SP_PER_DESIGNER*.9 ? "calm" : load<=SP_PER_DESIGNER ? "worried" : "stressed";
 const MOUTH = {happy:"M23 51q7 7 14 0", calm:"M24 53h12", worried:"M24 55q6-4 12 0", stressed:"M23 57q7-8 14 0"};
@@ -578,46 +586,52 @@ function eggSvg(){
   </svg>`;
 }
 function renderEggs(c){
-  const stage = $("eggs"); if(!stage) return;
+  const dock = $("eggs"); if(!dock) return;
   const names = teamNames(), key = names.join("|");
+  dock.hidden = !names.length;
   if(key !== eggKeys){
     eggKeys = key;
-    stage.innerHTML = names.length ? names.map((n,i)=>`<div class="egg" data-name="${esc(n)}" style="--egg:var(${AV[hash(n)%AV.length]});--d:${(i*.37)%1.8}s">
-      <div class="egg-say"></div>${eggSvg()}<div class="egg-name">${esc(n.split(/\s+/)[0])}</div></div>`).join("")
-      : `<div class="faint">Sheet'te tasarımcı bulunamadı</div>`;
+    dock.innerHTML = names.map((n,i)=>`<div class="egg" data-name="${esc(n)}" style="--egg:var(${EGG_COLORS[i % EGG_COLORS.length]});--d:${(i*.37)%1.8}s">
+      <div class="egg-say"></div>${eggSvg()}<div class="egg-name">${esc(n.split(/\s+/)[0])}</div></div>`).join("");
   }
   const per = loads();
-  stage.querySelectorAll(".egg").forEach(el=>{
+  dock.querySelectorAll(".egg").forEach(el=>{
     const ld = per[el.dataset.name]||0, m = moodOf(ld);
     el.dataset.mood = m; el.querySelector(".egg-mouth").setAttribute("d", MOUTH[m]);
     el.title = `${el.dataset.name} · ${fmt(ld)} SP`;
   });
   const lv = LEVEL(c.pct);
   if(lastPlanned !== null && c.planned !== lastPlanned) chat(c.planned > lastPlanned ? "up" : "down");
-  else if(eggLevel && lv !== eggLevel) chat();
+  else if(eggLevel && lv !== eggLevel) chat("level");
   eggLevel = lv; lastPlanned = c.planned;
 }
-async function say(el, text, ms=2300){
+async function say(el, text, ms=2600){
   const b = el.querySelector(".egg-say"); b.textContent = text;
   el.classList.remove("hop"); void el.offsetWidth; el.classList.add("talk","hop");
   await sleep(ms); el.classList.remove("talk");
 }
 async function chat(trigger){
-  const stage = $("eggs"); if(!stage || talking || REDUCED || document.hidden) return;
-  const eggs = [...stage.querySelectorAll(".egg")]; if(!eggs.length) return;
+  const dock = $("eggs"); if(!dock || talking || REDUCED || document.hidden || document.body.classList.contains("locked")) return;
+  const eggs = [...dock.querySelectorAll(".egg")]; if(!eggs.length) return;
   talking = true;
-  const c = calc(), per = loads(), lv = LEVEL(c.pct);
-  const over = eggs.filter(e=>(per[e.dataset.name]||0) > SP_PER_DESIGNER), free = eggs.filter(e=>(per[e.dataset.name]||0) <= SP_PER_DESIGNER-3);
-  const a = pickOne(eggs), others = eggs.filter(e=>e!==a), b2 = others.length ? pickOne(others) : null;
-  const r = Math.random();
-  if(trigger==="up"){ await say(a, `Sprint %${c.pct} oldu`); if(b2) await say(b2, pickOne(TALK[lv])[1]); }
-  else if(trigger==="down"){ await say(a, "Biraz rahatladık 😮‍💨"); }
-  else if(over.length && r < .45){ const e = pickOne(over), ld = per[e.dataset.name]; await say(e, `Ben ${fmt(ld)} SP'deyim 😰`); const h = free.find(x=>x!==e); if(h) await say(h, `Bende ${fmt(SP_PER_DESIGNER-(per[h.dataset.name]||0))} SP boşluk var, yardım ederim`); }
-  else if(free.length && r < .3){ const e = pickOne(free); await say(e, `Bende ${fmt(SP_PER_DESIGNER-(per[e.dataset.name]||0))} SP boşluk var`); }
-  else { const [q, ans] = pickOne(TALK[lv]); await say(a, q); if(b2) await say(b2, ans); }
-  talking = false;
+  try{
+    const c = calc(), per = loads(), lv = LEVEL(c.pct);
+    const free = e => SP_PER_DESIGNER - (per[e.dataset.name]||0);
+    const over = eggs.filter(e=>free(e) < 0), roomy = eggs.filter(e=>free(e) >= 3);
+    const a = pickOne(eggs), others = eggs.filter(e=>e!==a), b2 = others.length ? pickOne(others) : null;
+    const pair = ()=>{ const ok = TALK[lv].filter(([q])=>!recent.includes(q)); const p = pickOne(ok.length?ok:TALK[lv]); recent.push(p[0]); if(recent.length>40) recent.shift(); return p; };
+    const r = Math.random();
+    if(trigger==="up"){ await say(a, fresh([`Sprint %${c.pct} oldu`, `Yeni iş geldi, %${c.pct}`, `+ efor! Şimdi %${c.pct}`, `Hop, %${c.pct} olduk`])); if(b2) await say(b2, pair()[1]); }
+    else if(trigger==="down"){ await say(a, fresh(["Biraz rahatladık 😮‍💨","Oh be, yer açıldı","İyi ki çıkardık onu",`%${c.pct}'e indik`])); }
+    else if(trigger==="level"){ const [q, ans] = pair(); await say(a, q); if(b2) await say(b2, ans); }
+    else if(over.length && r < .2){ const e = pickOne(over); await say(e, fresh([`Ben ${fmt(per[e.dataset.name])} SP'deyim 😰`, "Bana yeni iş yok, tamam mı?", "Kabuğum çatlamak üzere", `${fmt(-free(e))} SP fazlam var 😵`])); const h = roomy.find(x=>x!==e); if(h) await say(h, fresh([`Bende ${fmt(free(h))} SP boşluk var, yardım ederim`, "Bir kısmını ben alayım", "Sana destek olurum 🤝"])); }
+    else if(roomy.length && r < .32){ const e = pickOne(roomy); await say(e, fresh([`Bende ${fmt(free(e))} SP boşluk var`, "Ben bir iş daha alabilirim", "Benim takvimim müsait 🙋"])); }
+    else if(r < .5){ await say(a, fresh(SONGS), 3200); if(b2) await say(b2, fresh(SONG_REPLY)); }
+    else if(r < .75){ await say(a, fresh(FUN)); if(b2 && Math.random() < .6) await say(b2, fresh(FUN_REPLY)); }
+    else { const [q, ans] = pair(); await say(a, q); if(b2) await say(b2, ans); }
+  } finally { talking = false; }
 }
-setInterval(()=>{ if(!document.body.classList.contains("locked") && $("p-board").classList.contains("on") && !document.querySelector(".modal-bg.on")) chat(); }, 6500);
+setInterval(()=>{ if(!document.querySelector(".modal-bg.on")) chat(); }, 6500);
 
 /* ================= konfeti ================= */
 function confetti(){
@@ -631,8 +645,10 @@ setInterval(()=>{ if(D.syncedAt && !D.error) $("sheetStatus").lastElementChild.t
 /* ================= yapışkan çubuk ================= */
 new IntersectionObserver(([en])=>{
   const on = !en.isIntersecting && en.boundingClientRect.top < 0;
-  $("capbar").classList.toggle("on", on); document.body.classList.toggle("capbar-on", on); $("tabs").classList.toggle("stuck", on);
+  $("capbar").classList.toggle("on", on); document.body.classList.toggle("capbar-on", on);
 }, {threshold:0}).observe($("gauge"));
+
+new IntersectionObserver(([en])=>{ $("tabs").classList.toggle("stuck", !en.isIntersecting && en.boundingClientRect.top < 0); }, {threshold:0}).observe($("tabsSentinel"));
 
 /* ================= giriş / bulut ================= */
 let role = null, booted = false, SHEET_BAD = null;

@@ -275,41 +275,52 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 .gauge-read .pct { font-size: var(--fs-5xl); line-height: 1; }
 .gauge-read .pct small { font-size: var(--fs-2xl); }
 
-/* ---- 22. Yumurta ekip (doluluk göstergesinin altında) ---- */
+/* ---- 22. Yumurta ekip: sağ altta sabit ---- */
+:root {
+  --egg-1: #E5FF55; --egg-2: #5aa9ff; --egg-3: #ff8fb8; --egg-4: #ffb13f; --egg-5: #5ad19a;
+  --egg-6: #c08bff; --egg-7: #ff6b5e; --egg-8: #4fd8d8; --egg-9: #f2e3c6; --egg-10: #9db4ff;
+  --egg-w: 40px; --egg-h: 54px;
+}
 .gauge-dial { position: relative; width: 100%; display: flex; justify-content: center; }
 .gauge-dial .gauge-read { bottom: var(--space-2); }
-.egg-stage {
-  position: relative; width: 100%; display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4); margin-top: var(--space-4); padding: var(--space-8) var(--space-3) var(--space-3);
-  border-top: 1px dashed var(--line); min-height: 170px;
+.egg-dock {
+  position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 35;
+  display: flex; align-items: flex-end; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2); border-radius: var(--radius-xl);
+  background-color: var(--glass-bar-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,.45);
+  animation: riseIn var(--dur-slow) var(--ease-smooth) both;
 }
-.egg { position: relative; width: 78px; display: flex; flex-direction: column; align-items: center; }
-.egg svg { width: 64px; height: 86px; overflow: visible; animation: eggBob 2.6s var(--ease-smooth) var(--d) infinite; transform-origin: 50% 95%; }
-.egg-body { fill: var(--egg); stroke: color-mix(in srgb, var(--egg) 60%, var(--bg)); stroke-width: 1.5; }
-.egg-shine { fill: rgba(255,255,255,.28); }
+.egg-dock[hidden], body.locked .egg-dock { display: none; }
+.egg { position: relative; width: var(--egg-w); display: flex; flex-direction: column; align-items: center; }
+.egg svg { width: var(--egg-w); height: var(--egg-h); overflow: visible; animation: eggBob 2.6s var(--ease-smooth) var(--d) infinite; transform-origin: 50% 95%; }
+.egg-body { fill: var(--egg); stroke: color-mix(in srgb, var(--egg) 55%, var(--bg)); stroke-width: 1.5; }
+.egg-shine { fill: rgba(255,255,255,.3); }
 .egg-shadow { fill: rgba(0,0,0,.35); }
 .egg-eye { fill: var(--accent-ink); }
-.egg-mouth { fill: none; stroke: var(--accent-ink); stroke-width: 2.6; stroke-linecap: round; transition: d var(--dur); }
+.egg-mouth { fill: none; stroke: var(--accent-ink); stroke-width: 2.8; stroke-linecap: round; }
 .egg-cheek { fill: var(--danger); opacity: 0; transition: opacity var(--dur); }
 .egg-sweat { fill: var(--info); opacity: 0; transition: opacity var(--dur); }
-.egg-name { margin-top: var(--space-1); font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-soft); white-space: nowrap; }
+.egg-name { margin-top: 2px; font-family: var(--mono); font-size: var(--fs-2xs); color: var(--ink-soft); white-space: nowrap; }
 .egg[data-mood="worried"] .egg-sweat { opacity: .9; }
 .egg[data-mood="stressed"] .egg-sweat { opacity: 1; }
-.egg[data-mood="stressed"] .egg-cheek { opacity: .55; }
+.egg[data-mood="stressed"] .egg-cheek { opacity: .6; }
 .egg[data-mood="stressed"] svg { animation: eggShake .5s linear infinite; }
-.egg[data-mood="happy"] .egg-cheek { opacity: .25; fill: var(--size-m); }
-@keyframes eggBob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-2deg); } }
+.egg[data-mood="happy"] .egg-cheek { opacity: .3; fill: var(--size-m); }
+@keyframes eggBob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-2deg); } }
 @keyframes eggShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 .egg.hop svg { animation: eggHop .55s var(--ease-smooth); }
-@keyframes eggHop { 0% { transform: translateY(0) scale(1,1); } 30% { transform: translateY(0) scale(1.08,.9); } 60% { transform: translateY(-14px) scale(.95,1.06); } 100% { transform: translateY(0) scale(1,1); } }
+@keyframes eggHop { 0% { transform: translateY(0) scale(1,1); } 30% { transform: translateY(0) scale(1.08,.9); } 60% { transform: translateY(-12px) scale(.95,1.06); } 100% { transform: translateY(0) scale(1,1); } }
+/* balon sola doğru açılır (dock sağ kenarda) */
 .egg-say {
-  position: absolute; bottom: calc(100% - 6px); left: 50%; z-index: 3; width: max-content; max-width: 220px;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background-color: var(--surface-2); border: 1px solid var(--egg);
-  color: var(--ink); font-size: var(--fs-13); font-weight: 600; line-height: 1.3; text-align: center;
-  opacity: 0; transform: translate(-50%, 6px) scale(.9); transform-origin: 50% 100%; pointer-events: none;
-  transition: opacity var(--dur-fast), transform var(--dur) var(--ease-smooth); box-shadow: 0 10px 24px rgba(0,0,0,.4);
+  position: absolute; bottom: calc(100% + var(--space-1)); right: calc(var(--egg-w) / 2 - 14px); z-index: 3;
+  width: max-content; max-width: 260px; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); border-bottom-right-radius: var(--radius-xs);
+  background-color: var(--surface-2); border: 1px solid var(--egg); color: var(--ink);
+  font-size: var(--fs-13); font-weight: 600; line-height: 1.35; text-align: left;
+  opacity: 0; transform: translateY(6px) scale(.9); transform-origin: 100% 100%; pointer-events: none;
+  transition: opacity var(--dur-fast), transform var(--dur) var(--ease-smooth); box-shadow: 0 10px 24px rgba(0,0,0,.45);
 }
-.egg-say::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--egg); }
-.egg.talk .egg-say { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.egg.talk .egg-say { opacity: 1; transform: none; }
 .egg.talk { z-index: 4; }
 @media (prefers-reduced-motion: reduce) { .egg svg { animation: none !important; } }
