@@ -258,6 +258,7 @@ function parseCSV(t){const rows=[];let row=[],f="",inq=false;for(let i=0;i<t.len
 async function tab(name){
   const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`, {cache:"no-store"});
   if(!res.ok) throw new Error("HTTP "+res.status);
+  if(!/csv/i.test(res.headers.get("content-type")||"")) throw new Error(`“${name}” sekmesine erişilemedi`);
   const rows = parseCSV(await res.text()); const head = rows[0].map(h=>h.trim());
   return rows.slice(1).map(r => { const o = {_id:(r[0]||"").trim(), _raw:r.join("")}; head.forEach((h,i)=>{ if(h) o[h]=(r[i]||"").trim(); }); return o; });
 }
@@ -277,7 +278,7 @@ async function sync(){
     const prog = p.filter(o => /^in progress$/i.test(o["Project Status"]||"") && /^product design$/i.test(o["Resp. Team"]||"") && o["Project Name"]).map(toItem);
     D = {backlog, prog, loaded:true, syncedAt:new Date(), error:null};
     toast(`Sheet güncellendi · ${backlog.length} backlog, ${prog.length} devam eden iş`, "ok");
-  }catch(e){ D.error = "Sheet'e ulaşılamadı"; D.loaded = true; toast("Sheet'e ulaşılamadı. Bağlantıyı kontrol edin.", "err"); }
+  }catch(e){ console.warn("sheet:", e); D.error = "Sheet okunamadı"; D.loaded = true; toast(`Sheet okunamadı (${e.message}). Sheet'in “linki olan herkes görüntüleyebilir” ayarında olduğunu ve sekme adlarının “Backlog” ve “In Progress” olduğunu kontrol edin.`, "err"); }
   $("syncBtn").disabled = false; render();
 }
 
@@ -344,7 +345,7 @@ function render(){
   const cs = $("capStatus"); cs.className = "conn-status "+st.cls; cs.lastElementChild.textContent = st.t;
   const ss = $("sheetStatus");
   ss.className = "conn-status "+(D.error?"warn":D.syncedAt?"ok":"");
-  ss.lastElementChild.textContent = D.error ? "Sheet hatası" : D.syncedAt ? `Sheet bağlı · ${rel(D.syncedAt)}` : "Sheet yükleniyor";
+  ss.lastElementChild.textContent = D.error ? D.error : D.syncedAt ? `Sheet bağlı · ${rel(D.syncedAt)}` : "Sheet yükleniyor";
   // sıradaki adım
   $("nextStep").classList.toggle("done", D.loaded && c.need===0);
   $("nsEyebrow").textContent = c.need===0 && D.loaded ? "HAZIR" : "SIRADAKİ ADIM";
@@ -584,7 +585,7 @@ function confetti(){
 
 setInterval(()=>{ if(D.syncedAt && !D.error) $("sheetStatus").lastElementChild.textContent = `Sheet bağlı · ${rel(D.syncedAt)}`; }, 15000);
 /* ================= giriş / bulut ================= */
-let role = null, booted = false;
+let role = null, booted = false, SHEET_BAD = null;
 function applyMode(){
   document.body.classList.toggle("viewer", !canEdit);
   const m=$("modeStatus");
@@ -626,7 +627,10 @@ function gate(view, email=""){
 }
 async function loadCloud(){
   const cfg = await sb.from("app_config").select("value").eq("key","sheet_id").maybeSingle();
-  SHEET_ID = cfg.data?.value || null;
+  const raw = (cfg.data?.value || "").trim();
+  SHEET_ID = (raw.match(/\/d\/([A-Za-z0-9_-]{20,})/) || raw.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1] || null;
+  if(cfg.error) console.warn("app_config:", cfg.error);
+  if(raw && !SHEET_ID) SHEET_BAD = raw;
   const st = await sb.from("sprint_state").select("data").eq("id","current").maybeSingle();
   if(st.data?.data) S = Object.assign(EMPTY(), st.data.data);
   const hs = await sb.from("sprint_history").select("data").order("created_at",{ascending:false});
@@ -661,7 +665,8 @@ async function enter(){
   try{ await loadCloud(); }catch(e){ console.warn(e); }
   cloud = true; canEdit = role==="owner";
   applyMode(); gate("open"); render();
-  if(!SHEET_ID){ D.loaded = true; D.error = "Sheet adresi ayarlı değil"; render(); toast("Sheet adresi Supabase'de ayarlı değil (app_config).", "err"); }
+  if(!SHEET_ID){ D.loaded = true; D.error = SHEET_BAD ? "Sheet ID geçersiz" : "Sheet ID yok"; render();
+    toast(SHEET_BAD ? `app_config'teki sheet_id geçersiz: “${SHEET_BAD.slice(0,40)}”` : "Supabase app_config tablosunda sheet_id yok.", "err"); }
   else sync();
   if(!booted){ booted = true; subscribe(); }
   if(canEdit) migrateLegacy();
