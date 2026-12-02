@@ -1,0 +1,7 @@
+.claude/
+.DS_Store
+ornek-v1.html
+CLAUDE.md
+matcha-ds/*
+!matcha-ds/matcha.css
+AGENTS.md

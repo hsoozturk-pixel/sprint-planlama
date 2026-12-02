@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Sprint Planlama</title>
+<link rel="stylesheet" href="matcha-ds/matcha.css">
+<link rel="stylesheet" href="sprint.css">
+</head>
+<body>
+<svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
+  <filter id="lg-distortion" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="42" result="noise"/>
+    <feGaussianBlur in="noise" stdDeviation="2" result="blurredNoise"/>
+    <feDisplacementMap in="SourceGraphic" in2="blurredNoise" scale="42" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<div class="app">
+  <!-- ÜST BAR -->
+  <div class="topbar rise">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="5" height="16" rx="2" fill="var(--accent)"/><rect x="9.5" y="4" width="5" height="11" rx="2" fill="var(--info)"/><rect x="16" y="4" width="5" height="7" rx="2" fill="var(--size-xxl)"/></svg></span>
+      <div>
+        <b>Design Sprint Planlama</b>
+        <div class="slug" id="weekLabel">HAFTA —</div>
+      </div>
+      <span class="conn-status" id="capStatus"><span class="dot"></span><span>—</span></span>
+    </div>
+    <div class="topbar-acts">
+      <span class="conn-status" id="modeStatus"><span class="dot"></span><span>—</span></span>
+      <span class="conn-status" id="sheetStatus"><span class="dot"></span><span>Sheet yükleniyor</span></span>
+      <button class="btn" id="syncBtn" data-tip="Google Sheet'ten yeniden çek">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Yenile
+      </button>
+      <button class="btn" id="scaleBtn" data-tip="Ekran paylaşımı için büyüt">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>Büyüt
+      </button>
+      <button class="btn btn-lg owner-only" id="meetBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Toplantı modu <span class="kbd">T</span>
+      </button>
+      <button class="btn btn-primary btn-lg owner-only" id="closeBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sprinti Kapat
+      </button>
+      <button class="btn btn-lg owner-only" id="teamBtn" data-tip="Kimlerin görebileceğini yönet">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Erişim
+      </button>
+      <button class="icon-btn" id="logoutBtn" data-tip="Çıkış yap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></button>
+    </div>
+  </div>
+
+  <!-- SEKMELER -->
+  <div class="tabs" id="tabs">
+    <button class="on" data-p="board"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/></svg>Pano</button>
+    <button data-p="team"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.6c2.4.2 4 1.8 4.6 4.4"/></svg>Ekip Yükü</button>
+    <button data-p="hist"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Geçmiş <span class="tab-count" id="histCount">0</span></button>
+  </div>
+
+  <!-- PANO -->
+  <div class="panel on" id="p-board">
+    <div class="section-highlight rise" id="nextStep">
+      <div class="section-highlight-txt">
+        <div class="section-highlight-eyebrow" id="nsEyebrow">SIRADAKİ ADIM</div>
+        <div class="section-highlight-title" id="nsTitle">—</div>
+      </div>
+      <button class="btn btn-lg owner-only" id="nsBtn">Toplantı modunu başlat</button>
+    </div>
+
+    <div class="top-grid">
+      <div class="card rise">
+        <div class="eyebrow">Ekip kapasitesi</div>
+        <div class="cap-line">
+          <div class="stepper"><button class="btn owner-only" id="dMinus" aria-label="Azalt">−</button><output id="dCount">6</output><button class="btn owner-only" id="dPlus" aria-label="Artır">+</button></div>
+          <div class="formula">
+            <div><span id="fBase">36 SP</span> <span class="faint">baz · tasarımcı × 6</span></div>
+            <div><span class="neg" id="fDed">− 0 SP</span> <span class="faint">uygunluk</span> = <span class="res" id="fNet">36 SP</span> <span class="faint">net</span></div>
+          </div>
+        </div>
+        <div class="chips" id="adjList"></div>
+      </div>
+
+      <div class="card gauge rise" id="gauge" style="animation-delay:.06s">
+        <div class="gauge-head"><div class="eyebrow">Sprint doluluğu</div><span class="badge green" id="gBadge">—</span></div>
+        <svg viewBox="0 0 300 165">
+          <path class="track" d="M25 150 A125 125 0 0 1 275 150" fill="none" stroke-width="20" stroke-linecap="round"/>
+          <path class="val" id="gVal" d="M25 150 A125 125 0 0 1 275 150" fill="none" stroke-width="20" stroke-linecap="round" stroke-dasharray="392.7" stroke-dashoffset="392.7"/>
+          <g id="gTicks"></g>
+        </svg>
+        <div class="gauge-read"><div class="pct"><span id="gPct" data-n="0">0</span><small>%</small></div><div class="sub" id="gSub">0 / 0 SP</div></div>
+      </div>
+    </div>
+
+    <div class="bignums">
+      <div class="bignum rise" style="--kpi:var(--ok)"><div class="n"><span id="kNet" data-n="0">0</span><span class="u">SP</span></div><div class="k">Net kapasite</div><div class="s">Bu hafta kullanılabilir</div></div>
+      <div class="bignum rise" style="--kpi:var(--accent);animation-delay:.05s"><div class="n"><span id="kPlan" data-n="0">0</span><span class="u">SP</span></div><div class="k">Planlanan</div><div class="s">Devam eden + yeni eklenen</div></div>
+      <div class="bignum rise" id="kLeftBox" style="--kpi:var(--info);animation-delay:.1s"><div class="n"><span id="kLeft" data-n="0">0</span><span class="u">SP</span></div><div class="k" id="kLeftK">Kalan</div><div class="s">Planlanabilir kapasite</div></div>
+      <div class="bignum rise" id="kNeedBox" style="--kpi:var(--warn);animation-delay:.15s"><div class="n"><span id="kNeed" data-n="0">0</span><span class="u">iş</span></div><div class="k">Efor bekleyen</div><div class="s">Toplantıda belirlenecek</div></div>
+    </div>
+
+    <div class="board">
+      <div class="card kcol rise" data-col="backlog" style="--c:var(--size-xxl)">
+        <div class="kcol-head"><span class="dot"></span><h2>Backlog</h2><span class="tab-count" id="cBacklog">0</span><span class="sp" id="spBacklog">0 SP</span></div>
+        <div class="eyebrow">SHEET › BACKLOG</div>
+        <input class="input input-lg search" id="q" placeholder="İş, PO veya ID ara…">
+        <div class="kcol-body" id="bBacklog"></div>
+      </div>
+      <div class="card kcol rise" data-col="prog" style="--c:var(--info);animation-delay:.06s">
+        <div class="kcol-head"><span class="dot"></span><h2>Devam Eden</h2><span class="tab-count" id="cProg">0</span><span class="sp" id="spProg">0 SP</span></div>
+        <div class="eyebrow">SHEET › IN PROGRESS · PRODUCT DESIGN</div>
+        <div class="kcol-body" id="bProg"></div>
+      </div>
+      <div class="card kcol rise" data-col="new" style="--c:var(--accent);animation-delay:.12s">
+        <div class="kcol-head"><span class="dot"></span><h2>Bu Sprinte Eklenen</h2><span class="tab-count" id="cNew">0</span><span class="sp" id="spNew">0 SP</span></div>
+        <div class="eyebrow">Toplantıda seçilenler</div>
+        <div class="kcol-body" id="bNew"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EKİP -->
+  <div class="panel" id="p-team">
+    <div class="team-grid">
+      <div class="card">
+        <div class="eyebrow">Tasarımcı başına yük</div>
+        <p class="sub">İşin eforu, Process Owner'lar arasında eşit bölünür. Çizgi kişi başı 6 SP haftalık sınır.</p>
+        <div class="legend" id="legend"></div>
+        <div id="wl"></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Sprintteki işlerin boyut dağılımı</div>
+        <div class="donut"><svg width="240" height="240" viewBox="0 0 240 240" id="donut"></svg><div class="size-legend" id="sizeLegend"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEÇMİŞ -->
+  <div class="panel" id="p-hist"><div class="hist" id="hist"></div></div>
+</div>
+
+<!-- UYGUNLUK MODALI -->
+<div class="modal-bg" id="adjModal">
+  <div class="modal">
+    <h3>Uygunluk ekle</h3>
+    <div class="choose stack" id="adjTypes"></div>
+    <div class="row" style="margin-top:var(--space-4)">
+      <div class="field"><label>Kişi</label><input class="input input-lg" type="number" min="1" value="1" id="adjCount"></div>
+      <div class="field"><label>Gün</label><input class="input input-lg" type="number" min="0.5" step="0.5" value="1" id="adjDays"></div>
+    </div>
+    <div class="callout"><span class="nt">Düşüm</span><span id="adjPrev">1 kişi × 1 gün × 1,2 = 1,2 SP</span></div>
+    <div class="modal-acts"><button class="btn btn-lg" data-close>Vazgeç</button><button class="btn btn-primary btn-lg" id="adjSave">Ekle</button></div>
+  </div>
+</div>
+
+<!-- KAPANIŞ MODALI -->
+<div class="modal-bg" id="closeModal">
+  <div class="modal" style="max-width:720px">
+    <div class="eyebrow" id="mDate">—</div>
+    <h3>Sprinti kapat</h3>
+    <div class="bignums" style="grid-template-columns:repeat(3,1fr)" id="mSum"></div>
+    <div id="mWarns"></div>
+    <div class="callout"><span class="nt">Not</span>Kapatınca bu hafta arşive kaydedilir; eforlar, sprinte eklenenler ve uygunluklar sıfırlanır. Tasarımcı sayısı korunur.</div>
+    <div class="field"><label>Planlama notu</label><textarea class="textarea" id="mNote" placeholder="Opsiyonel…"></textarea></div>
+    <div class="modal-acts"><button class="btn btn-lg" data-close>Vazgeç</button><button class="btn btn-primary btn-lg" id="mOk">Kaydet ve kapat</button></div>
+  </div>
+</div>
+
+<!-- GİRİŞ KAPISI -->
+<div class="gate on" id="gate">
+  <div class="card gate-card">
+    <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="5" height="16" rx="2" fill="var(--accent)"/><rect x="9.5" y="4" width="5" height="11" rx="2" fill="var(--info)"/><rect x="16" y="4" width="5" height="7" rx="2" fill="var(--size-xxl)"/></svg></span>
+    <div class="eyebrow" style="margin-top:var(--space-5)">DESIGN SPRINT PLANLAMA</div>
+    <div id="gateBody"><div class="center-load" style="min-height:120px"><span class="spinner"></span>Kontrol ediliyor…</div></div>
+  </div>
+</div>
+
+<!-- ERİŞİM LİSTESİ -->
+<div class="modal-bg" id="teamModal">
+  <div class="modal">
+    <div class="eyebrow">Erişim</div>
+    <h3>Kimler görebilir?</h3>
+    <p class="sub">Listedeki adresler e-posta linkiyle giriş yapıp sayfayı görüntüleyebilir. Düzenleme yalnız sizde.</p>
+    <div class="row" style="margin:var(--space-5) 0 var(--space-4)">
+      <input class="input input-lg" type="email" id="teamEmail" placeholder="ad@sirket.com" style="flex:3">
+      <button class="btn btn-primary btn-lg" id="teamAdd" style="flex:none">Ekle</button>
+    </div>
+    <div id="teamList"></div>
+    <div class="modal-acts"><button class="btn btn-lg" data-close>Kapat</button></div>
+  </div>
+</div>
+
+<!-- GEÇMİŞ DETAY -->
+<div class="modal-bg" id="histModal">
+  <div class="modal" style="max-width:900px" id="histBody"></div>
+</div>
+
+<!-- TOPLANTI MODU -->
+<div class="meet" id="meet">
+  <div class="meet-top">
+    <span class="pill active" id="mtPos">1 / 1</span>
+    <div class="progress"><i id="mtBar" style="width:0"></i></div>
+    <div class="meet-cap"><b id="mtPlan">0</b> / <span id="mtNet">0</span> SP · <span id="mtPct">%0</span></div>
+    <button class="btn btn-lg" id="mtClose">Kapat <span class="kbd">Esc</span></button>
+  </div>
+  <div class="meet-stage" id="mtStage"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+/* ================= ayarlar ================= */
+const SUPABASE_URL = "https://djbeexcnfmlrwytyfmel.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqYmVleGNuZm1scnd5dHlmbWVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0NzI0NjMsImV4cCI6MjEwODA0ODQ2M30.wwj4PIU52zQ_xSe2AZ9q__Uap3bjw1RK3lh59ZFzY3A";
+const LEGACY_ARCHIVE = SUPABASE_URL + "/functions/v1/make-server-463ee12b/archive";
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{persistSession:true, detectSessionInUrl:true, flowType:"implicit"}});
+let SHEET_ID = null;          // Supabase app_config tablosundan, girişten sonra gelir
+const SP_PER_DESIGNER = 6, ADJ_FACTOR = 1.2;
+const SIZES = ["XXS","XS","S","M","L","XL","XXL"];
+const SIZE_SP = {XXS:.2,XS:.5,S:1,M:2,L:4,XL:8,XXL:13};
+const SIZE_VAR = s => `var(--size-${s.toLowerCase()})`;
+const SHEET_SIZE = {"xx small":"XXS","x small":"XS","small":"S","medium":"M","large":"L","x large":"XL","xx large":"XXL"};
+const ADJ = {"İzin":{e:"🏖️",d:"Yıllık izin, mazeret"},"Rapor":{e:"🤒",d:"Sağlık raporu"},"Resmi Tatil":{e:"🏛️",d:"Ekibin tamamı"},"Diğer":{e:"📋",d:"Eğitim, etkinlik vb."}};
+const AV = ["--size-xs","--size-s","--size-m","--size-l","--size-xxl","--accent","--info","--ok"];
+const LS = "dsp-cache-v3";
+
+/* ================= durum ================= */
+const EMPTY = () => ({designers:6, adjs:[], efforts:{}, added:[]});
+let S = Object.assign(EMPTY(), JSON.parse(localStorage.getItem(LS) || "{}"));
+let H = [];                 // geçmiş planlamalar (eski şema alan adlarıyla)
+let cloud = false, session = null, canEdit = false, saveTimer = null;
+let D = {backlog:[], prog:[], loaded:false, syncedAt:null, error:null};
+let seen = {bBacklog:new Set(), bProg:new Set(), bNew:new Set()};
+let q = "", adjType = "İzin";
+function save(){
+  localStorage.setItem(LS, JSON.stringify(S));
+  if(!(cloud && canEdit)) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    const {error} = await sb.from("sprint_state").upsert({id:"current", data:S, updated_at:new Date().toISOString()});
+    if(error) denied(error);
+  }, 400);
+}
+function denied(error){
+  console.warn(error);
+  if(/row-level security|permission|42501/i.test(error.message+error.code)){ canEdit=false; applyMode(); render(); toast("Bu hesabın düzenleme yetkisi yok; görüntüleme modundasınız.", "err"); }
+  else toast("Kaydedilemedi: "+error.message, "err");
+}
+const $ = id => document.getElementById(id);
+const r1 = n => Math.round(n*10)/10;
+const fmt = n => { const r=r1(n); return (r%1===0 ? String(r) : r.toFixed(1)).replace(".",","); };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const up = s => s.toLocaleUpperCase("tr");
+
+/* ================= sheet ================= */
+function parseCSV(t){const rows=[];let row=[],f="",inq=false;for(let i=0;i<t.length;i++){const c=t[i];if(inq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}else{if(c==='"')inq=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""}else if(c!=="\r")f+=c}}if(f||row.length){row.push(f);rows.push(row)}return rows}
+async function tab(name){
+  const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`, {cache:"no-store"});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const rows = parseCSV(await res.text()); const head = rows[0].map(h=>h.trim());
+  return rows.slice(1).map(r => { const o = {_id:(r[0]||"").trim(), _raw:r.join("")}; head.forEach((h,i)=>{ if(h) o[h]=(r[i]||"").trim(); }); return o; });
+}
+const splitOwners = s => (s||"").split(/,|&/).map(x=>x.trim()).filter(Boolean);
+function toItem(o){
+  const name = o["Project Name"]||"", id = /^[A-Z]+-\d+/.test(o._id) ? o._id : "";
+  return {key:id||name, id, name, po:o["PO"]||"", channels:(o["Channels"]||"").split(",").map(x=>x.trim()).filter(Boolean),
+    owners:splitOwners(o["Process Owner"]), sheetSize:SHEET_SIZE[(o["Project Size"]||"").toLowerCase()]||""};
+}
+async function sync(){
+  if(!SHEET_ID) return;
+  $("syncBtn").disabled = true;
+  try{
+    const [b,p] = await Promise.all([tab("Backlog"), tab("In Progress")]);
+    const backlog = [];
+    for(const o of b){ if(/-{8,}/.test(o._raw)) break; if(o["Project Name"]) backlog.push(toItem(o)); }
+    const prog = p.filter(o => /^in progress$/i.test(o["Project Status"]||"") && /^product design$/i.test(o["Resp. Team"]||"") && o["Project Name"]).map(toItem);
+    D = {backlog, prog, loaded:true, syncedAt:new Date(), error:null};
+    toast(`Sheet güncellendi · ${backlog.length} backlog, ${prog.length} devam eden iş`, "ok");
+  }catch(e){ D.error = "Sheet'e ulaşılamadı"; D.loaded = true; toast("Sheet'e ulaşılamadı. Bağlantıyı kontrol edin.", "err"); }
+  $("syncBtn").disabled = false; render();
+}
+
+/* ================= hesap ================= */
+const spOf = it => { const e=S.efforts[it.key]; return e && e.sp!=null ? e.sp : null; };
+function calc(){
+  const added = D.backlog.filter(i=>S.added.includes(i.key)), backlog = D.backlog.filter(i=>!S.added.includes(i.key));
+  const sprint = [...D.prog, ...added], base = S.designers*SP_PER_DESIGNER;
+  const ded = r1(S.adjs.reduce((s,a)=>s+a.count*a.days*ADJ_FACTOR,0)), net = Math.max(0, r1(base-ded));
+  const planned = r1(sprint.reduce((s,i)=>s+(spOf(i)||0),0)), pct = net>0 ? Math.round(planned/net*100) : 0;
+  return {added, backlog, sprint, base, ded, net, planned, left:r1(net-planned), pct, need:sprint.filter(i=>spOf(i)==null).length};
+}
+function status(p){
+  if(p<=70) return {t:"Sağlıklı", cls:"ok", badge:"green"};
+  if(p<=90) return {t:"Dengeli", cls:"ok", badge:"blue"};
+  if(p<=100) return {t:"Dikkat", cls:"warn", badge:"amber"};
+  return {t:"Kapasite aşıldı", cls:"warn", badge:"red"};
+}
+
+/* ================= yardımcılar ================= */
+const hash = s => { let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
+const initials = n => up(n.split(/\s+/).map(w=>w[0]).slice(0,2).join(""));
+const avatar = n => `<span class="avatar" style="background:var(${AV[hash(n)%AV.length]})" data-tip="${esc(n)}">${esc(initials(n))}</span>`;
+function chBadge(c){ const l=c.toLowerCase(); const k = l.includes("ios")?"blue": l.includes("android")?"green": l.includes("mweb")?"amber": l.includes("all")?"red":"blue";
+  return `<span class="badge ${k}">${esc(c.toUpperCase())}</span>`; }
+function countUp(el, to, dec=true){
+  const from = parseFloat(el.dataset.n||"0"); el.dataset.n = to; const f = v => dec ? fmt(v) : String(Math.round(v));
+  if(from===to){ el.textContent = f(to); return; }
+  const t0 = performance.now(); const step = t => { const k=Math.min(1,(t-t0)/700), e=1-Math.pow(1-k,3); el.textContent = f(from+(to-from)*e); if(k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+let tt; function toast(msg, kind=""){ const t=$("toast"); t.textContent=msg; t.className="toast show "+kind; clearTimeout(tt); tt=setTimeout(()=>t.className="toast",3000); }
+
+/* ================= çizim ================= */
+function sizePicker(it){
+  const cur = S.efforts[it.key]?.size, v = spOf(it);
+  return `<div class="sizes">${SIZES.map(s=>`<button class="szb ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-size="${s}" data-tip="${s} · ${fmt(SIZE_SP[s])} SP">${s}</button>`).join("")}
+    <input class="input sp-in" type="number" step="0.1" min="0" value="${v??""}" placeholder="SP" data-sp></div>`;
+}
+function itemCard(it, col){
+  const v = spOf(it), sz = S.efforts[it.key]?.size;
+  const move = col==="bBacklog" ? `<button class="btn btn-sm btn-primary move" data-act="add">Sprinte al →</button>`
+             : col==="bNew" ? `<button class="btn btn-sm move" data-act="remove">↩ Backlog</button>` : "";
+  return `<article class="kitem ${seen[col].has(it.key)?"":"enter"} ${col==="bProg"?"locked":""}" style="--sz:${sz?SIZE_VAR(sz):"var(--line)"}" draggable="${canEdit && col!=="bProg"}" data-key="${esc(it.key)}" data-col="${col}">
+    ${move}
+    <div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}<span class="mono">${esc(it.id||"ID YOK")}</span></div>
+    <h4>${esc(it.name)}</h4>
+    ${sizePicker(it)}
+    ${v==null?`<span class="conn-status warn"><span class="dot"></span>Efor bekliyor${it.sheetSize?` · sheet: ${it.sheetSize}`:""}</span>`:""}
+    <div class="kitem-foot"><span class="po">${esc(it.po||"PO yok")}</span><span class="av-stack">${it.owners.map(avatar).join("") || `<span class="faint">Atanmadı</span>`}</span></div>
+  </article>`;
+}
+function fillCol(id, list, empty){
+  const el = $(id);
+  if(!D.loaded){ el.innerHTML = `<div class="center-load" style="min-height:240px"><span class="spinner"></span>Sheet okunuyor…</div>`; return; }
+  el.innerHTML = list.length ? list.map(i=>itemCard(i,id)).join("") : empty;
+  seen[id] = new Set(list.map(i=>i.key));
+}
+const emptyRep = (t,s) => `<div class="empty-rep"><svg class="empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 15h6"/></svg><div class="empty-rep-t">${t}</div><div class="empty-rep-s">${s}</div></div>`;
+
+function render(){
+  const c = calc(), st = status(c.pct);
+  // üst bar
+  const cs = $("capStatus"); cs.className = "conn-status "+st.cls; cs.lastElementChild.textContent = st.t;
+  const ss = $("sheetStatus");
+  ss.className = "conn-status "+(D.error?"warn":D.syncedAt?"ok":"");
+  ss.lastElementChild.textContent = D.error ? "Sheet hatası" : D.syncedAt ? `Sheet bağlı · ${rel(D.syncedAt)}` : "Sheet yükleniyor";
+  // sıradaki adım
+  $("nextStep").classList.toggle("done", D.loaded && c.need===0);
+  $("nsEyebrow").textContent = c.need===0 && D.loaded ? "HAZIR" : "SIRADAKİ ADIM";
+  $("nsTitle").innerHTML = !D.loaded ? "Sheet okunuyor…" : c.need ? `<b>${c.need} işin</b> eforu bekleniyor · backlog'da ${c.backlog.length} iş var` : `Tüm eforlar girildi · sprint <b>%${c.pct}</b> dolu`;
+  $("nsBtn").textContent = c.need ? "Toplantı modunu başlat" : "Sprinti kapat";
+  $("nsBtn").className = "btn btn-lg owner-only" + (c.need ? "" : " btn-primary");
+  // kapasite
+  $("dCount").textContent = S.designers;
+  $("fBase").textContent = fmt(c.base)+" SP"; $("fDed").textContent = "− "+fmt(c.ded)+" SP"; $("fNet").textContent = fmt(c.net)+" SP";
+  $("adjList").innerHTML = S.adjs.map((a,i)=>`<span class="chip on"><span class="chip-dot" style="background:var(--warn)"></span>${ADJ[a.type].e} ${up(a.type)} <span class="chip-n">${a.count}K · ${fmt(a.days)}G · −${fmt(a.count*a.days*ADJ_FACTOR)}</span>${canEdit?`<button class="x" data-rm="${i}" aria-label="Kaldır" style="background:none;border:0">✕</button>`:""}</span>`).join("")
+    + (canEdit ? `<button class="chip add" id="adjOpen">+ UYGUNLUK EKLE</button>` : (S.adjs.length?"":`<span class="faint">Uygunluk düşümü yok</span>`));
+  // gösterge
+  const g = $("gauge"); g.classList.toggle("warn", c.pct>90 && c.pct<=100); g.classList.toggle("crit", c.pct>100);
+  $("gVal").style.strokeDashoffset = 392.7*(1-Math.min(c.pct,100)/100);
+  countUp($("gPct"), c.pct, false); $("gSub").textContent = `${fmt(c.planned)} / ${fmt(c.net)} SP`;
+  $("gBadge").className = "badge "+st.badge; $("gBadge").textContent = up(st.t);
+  // KPI
+  countUp($("kNet"), c.net); countUp($("kPlan"), c.planned); countUp($("kLeft"), Math.abs(c.left)); countUp($("kNeed"), c.need, false);
+  $("kLeftK").textContent = c.left<0 ? "Aşım" : "Kalan";
+  $("kLeftBox").style.setProperty("--kpi", c.left<0 ? "var(--danger)" : "var(--info)");
+  $("kNeedBox").classList.toggle("alert", c.need>0);
+  // pano
+  const fb = c.backlog.filter(i => !q || (i.name+i.po+i.id).toLocaleLowerCase("tr").includes(q));
+  fillCol("bBacklog", fb, emptyRep(q?"Eşleşen iş yok":"Backlog boş", q?"Aramayı değiştirin":"Tüm işler sprintte"));
+  fillCol("bProg", D.prog, emptyRep("Devam eden iş yok", "Sheet'te In Progress durumunda iş bulunamadı"));
+  fillCol("bNew", c.added, emptyRep(canEdit?"Backlog'dan sürükleyin":"Henüz eklenen iş yok", canEdit?"ya da karttaki “Sprinte al” düğmesine basın":"Toplantıda seçilen işler burada görünecek"));
+  const sum = l => fmt(l.reduce((s,i)=>s+(spOf(i)||0),0))+" SP";
+  $("cBacklog").textContent=c.backlog.length; $("cProg").textContent=D.prog.length; $("cNew").textContent=c.added.length;
+  $("spBacklog").textContent=sum(c.backlog); $("spProg").textContent=sum(D.prog); $("spNew").textContent=sum(c.added);
+  renderTeam(c); renderHist();
+  if($("meet").classList.contains("on")) renderMeetTop();
+}
+function rel(d){ const s=Math.floor((Date.now()-d)/1000); if(s<20) return "az önce"; const m=Math.floor(s/60); return m<1? s+" sn önce" : m<60? m+" dk önce" : Math.floor(m/60)+" sa önce"; }
+
+function renderTeam(c){
+  const per = {}, col = {};
+  c.sprint.forEach((it,i)=>{ col[it.key] = `var(${AV[i%AV.length]})`; const os = it.owners.length ? it.owners : ["Atanmamış"]; const share = (spOf(it)||0)/os.length; os.forEach(o => (per[o] ??= []).push({it, share})); });
+  const tot = l => l.reduce((s,x)=>s+x.share,0);
+  const rows = Object.entries(per).sort((a,b)=>tot(b[1])-tot(a[1]));
+  const max = Math.max(SP_PER_DESIGNER*1.5, ...rows.map(([,l])=>tot(l)));
+  $("legend").innerHTML = c.sprint.map(it=>`<span><i style="background:${col[it.key]}"></i>${esc(it.name.length>36?it.name.slice(0,35)+"…":it.name)}</span>`).join("");
+  $("wl").innerHTML = rows.length ? rows.map(([n,l],ri)=>{ const t=r1(tot(l)), over=t>SP_PER_DESIGNER;
+    return `<div class="wl rise" style="animation-delay:${ri*.05}s"><div class="wl-name">${n==="Atanmamış"?`<span class="avatar">?</span>`:avatar(n)}<div>${esc(n)}<small>${l.length} iş</small></div></div>
+      <div class="wl-bar">${l.map(x=>`<i style="width:${x.share/max*100}%;background:${col[x.it.key]}" data-tip="${esc(x.it.name)} · ${fmt(x.share)} SP"></i>`).join("")}<span class="wl-cap" style="left:${SP_PER_DESIGNER/max*100}%"></span></div>
+      <div class="wl-num" style="color:${over?"var(--danger)":"var(--ink)"}">${fmt(t)} SP<small style="color:${over?"var(--danger)":"var(--ok)"}">${over?"+"+fmt(t-SP_PER_DESIGNER)+" fazla":fmt(SP_PER_DESIGNER-t)+" boş"}</small></div></div>`}).join("")
+    : emptyRep("Sprintte iş yok","");
+  const cnt = {}; c.sprint.forEach(i=>{ const s=S.efforts[i.key]?.size || "—"; cnt[s]=(cnt[s]||0)+1; });
+  const keys = [...SIZES.filter(s=>cnt[s]), ...(cnt["—"]?["—"]:[])], all = c.sprint.length||1, R=94, L=2*Math.PI*R; let off=0;
+  $("donut").innerHTML = `<circle cx="120" cy="120" r="${R}" fill="none" stroke="var(--line-soft)" stroke-width="28"/>` + keys.map(k=>{ const len=cnt[k]/all*L, s=`<circle cx="120" cy="120" r="${R}" fill="none" stroke="${k==="—"?"var(--ink-faint)":SIZE_VAR(k)}" stroke-width="28" stroke-dasharray="${Math.max(0,len-4)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 120 120)" stroke-linecap="round"/>`; off+=len; return s; }).join("")
+    + `<text x="120" y="122" text-anchor="middle" font-size="56" font-weight="760" fill="var(--ink)">${c.sprint.length}</text><text x="120" y="152" text-anchor="middle" font-size="16" fill="var(--ink-soft)">iş</text>`;
+  $("sizeLegend").innerHTML = keys.map(k=>`<div><i style="width:12px;height:12px;border-radius:4px;background:${k==="—"?"var(--ink-faint)":SIZE_VAR(k)}"></i>${k==="—"?"Efor yok":k}<span>${cnt[k]}</span></div>`).join("");
+}
+const num = v => Number(v)||0;
+const arr = v => Array.isArray(v) ? v : [];
+function renderHist(){
+  $("histCount").textContent = H.length;
+  $("hist").innerHTML = H.length ? H.map((h,i)=>{ const d=new Date(h.created_at); const added=arr(h.newly_planned_items), ex=arr(h.existing_sprint_items), pct=num(h.usage_percentage);
+    return `<div class="card rise hcard" data-h="${i}" style="animation-delay:${Math.min(i,8)*.04}s;cursor:pointer">
+      <div class="eyebrow">Hafta ${isoWeek(d)} · ${esc(up(d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})))}</div>
+      <div class="title sm">${fmt(num(h.planned_sp))} / ${fmt(num(h.net_capacity))} SP</div>
+      <div class="progress" style="margin:var(--space-4) 0"><i style="width:${Math.min(100,pct)}%;${pct>100?"background:var(--danger)":pct>90?"background:var(--warn)":""}"></i></div>
+      <div class="sub">${num(h.designer_count)} tasarımcı · ${added.length+ex.length} iş · %${pct} dolu</div>
+      ${added.length?`<div class="hint-text">Yeni: ${esc(added.slice(0,3).map(t=>t.project).join(" · "))}${added.length>3?` +${added.length-3}`:""}</div>`:""}
+    </div>`; }).join("")
+    : `<div class="card" style="grid-column:1/-1">${emptyRep("Henüz kapatılmış sprint yok","“Sprinti Kapat” dediğinizde planlamanın anlık görüntüsü burada saklanır.")}</div>`;
+}
+function openHist(i){
+  const h=H[i], d=new Date(h.created_at), rows=(l,o)=>arr(l).map(t=>`<tr><td class="mono">${esc(t.work_id||"—")}</td><td>${esc(t.project)}</td><td>${esc(t.product_owner||"")}</td><td class="num"><span class="badge ${o==="new"?"green":"blue"}">${esc(t.size||"—")}</span></td><td class="num mono">${fmt(num(t.story_point))}</td></tr>`).join("");
+  const adj=arr(h.availability_adjustments);
+  $("histBody").innerHTML = `<div class="eyebrow">Hafta ${isoWeek(d)} · ${esc(up(d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})))}${h.planning_time?` · ${esc(h.planning_time)}`:""}</div>
+    <h3>Sprint planlaması</h3>
+    <div class="bignums" style="grid-template-columns:repeat(4,1fr)">${[["Net kapasite",fmt(num(h.net_capacity)),"SP"],["Planlanan",fmt(num(h.planned_sp)),"SP"],["Doluluk","%"+num(h.usage_percentage),""],["Tasarımcı",num(h.designer_count),""]].map(([k,n,u])=>`<div class="bignum"><div class="n sm">${n}<span class="u">${u}</span></div><div class="k">${k}</div></div>`).join("")}</div>
+    ${adj.length?`<div class="chips" style="margin:0 0 var(--space-4)">${adj.map(a=>`<span class="chip on">${esc(up(a.type||""))} <span class="chip-n">${num(a.count)}K · ${fmt(num(a.days))}G</span></span>`).join("")}</div>`:""}
+    <table class="table"><thead><tr><th>ID</th><th>İş</th><th>PO</th><th class="num">Boyut</th><th class="num">SP</th></tr></thead><tbody>${rows(h.existing_sprint_items,"existing")}${rows(h.newly_planned_items,"new")}</tbody></table>
+    ${h.planning_note?`<div class="callout" style="margin-top:var(--space-4)"><span class="nt">Not</span>${esc(h.planning_note)}</div>`:""}
+    <div class="modal-acts"><button class="btn btn-lg" data-close>Kapat</button></div>`;
+  $("histModal").classList.add("on");
+}
+$("hist").addEventListener("click", e=>{ const c=e.target.closest("[data-h]"); if(c) openHist(+c.dataset.h); });
+
+/* ================= etkileşim ================= */
+function setSize(key, s){ if(S.efforts[key]?.size===s) delete S.efforts[key]; else S.efforts[key]={size:s, sp:SIZE_SP[s]}; save(); }
+function setSp(key, v){
+  if(v===""){ delete S.efforts[key]; } else { const n=Math.max(0, r1(parseFloat(String(v).replace(",","."))||0));
+    S.efforts[key] = {size: SIZES.find(s=>SIZE_SP[s]===n) || null, sp:n}; }
+  save();
+}
+function moveTo(key, add){
+  if(add && !S.added.includes(key)) S.added.unshift(key);
+  if(!add) S.added = S.added.filter(k=>k!==key);
+  seen[add?"bNew":"bBacklog"].delete(key); save(); render();
+  if(add){ const it=D.backlog.find(i=>i.key===key); toast(`“${(it?.name||"").slice(0,48)}” sprinte alındı`, "ok"); }
+}
+document.addEventListener("click", e=>{
+  const t = e.target;
+  if(!canEdit && t.closest(".szb,.move,[data-rm],#adjOpen")) return;
+  const sz = t.closest(".szb"); if(sz){ setSize(sz.closest(".kitem").dataset.key, sz.dataset.size); render(); return; }
+  const mv = t.closest(".move"); if(mv){ moveTo(mv.closest(".kitem").dataset.key, mv.dataset.act==="add"); return; }
+  if(t.closest("#adjOpen")){ openAdj(); return; }
+  const rm = t.closest("[data-rm]"); if(rm){ S.adjs.splice(+rm.dataset.rm,1); save(); render(); return; }
+  if(t.closest("[data-close]") || t.classList.contains("modal-bg")){ document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); }
+});
+document.addEventListener("change", e=>{ if(e.target.matches("[data-sp]") && canEdit){ setSp(e.target.closest(".kitem").dataset.key, e.target.value); render(); } });
+
+let dragKey=null;
+document.addEventListener("dragstart", e=>{ const c=e.target.closest(".kitem"); if(!c||c.dataset.col==="bProg") return; dragKey=c.dataset.key; c.classList.add("dragging"); e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",dragKey); });
+document.addEventListener("dragend", ()=>{ document.querySelectorAll(".dragging,.drop-ok").forEach(x=>x.classList.remove("dragging","drop-ok")); dragKey=null; });
+document.querySelectorAll(".kcol").forEach(col=>{
+  const target = col.dataset.col; if(target==="prog") return;
+  col.addEventListener("dragover", e=>{ if(!dragKey) return; if((target==="new")===S.added.includes(dragKey)) return; e.preventDefault(); col.classList.add("drop-ok"); });
+  col.addEventListener("dragleave", e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove("drop-ok"); });
+  col.addEventListener("drop", e=>{ e.preventDefault(); col.classList.remove("drop-ok"); if(dragKey) moveTo(dragKey, target==="new"); });
+});
+$("q").addEventListener("input", e=>{ q=e.target.value.toLocaleLowerCase("tr").trim(); render(); });
+$("dMinus").onclick = ()=>{ if(!canEdit) return; S.designers=Math.max(1,S.designers-1); save(); render(); };
+$("dPlus").onclick = ()=>{ if(!canEdit) return; S.designers=Math.min(30,S.designers+1); save(); render(); };
+$("syncBtn").onclick = sync;
+$("scaleBtn").onclick = ()=>{ const on = document.documentElement.dataset.scale==="xl"; document.documentElement.dataset.scale = on?"":"xl"; $("scaleBtn").classList.toggle("btn-primary", !on); };
+$("tabs").onclick = e=>{ const b=e.target.closest("button"); if(!b) return; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id==="p-"+b.dataset.p)); };
+
+// uygunluk modalı
+function openAdj(){
+  $("adjTypes").innerHTML = Object.keys(ADJ).map(k=>`<button class="choice sm ${k===adjType?"on":""}" data-t="${k}"><span class="ci">${ADJ[k].e}</span><span class="ct"><b>${k}</b><span>${ADJ[k].d}</span></span><span class="cr"></span></button>`).join("");
+  adjPrev(); $("adjModal").classList.add("on");
+}
+$("adjTypes").onclick = e=>{ const b=e.target.closest(".choice"); if(!b) return; adjType=b.dataset.t; [...$("adjTypes").children].forEach(x=>x.classList.toggle("on",x===b)); };
+const adjPrev = ()=>{ const c=+$("adjCount").value||0, d=+$("adjDays").value||0; $("adjPrev").textContent = `${c} kişi × ${fmt(d)} gün × 1,2 = ${fmt(c*d*ADJ_FACTOR)} SP`; };
+$("adjCount").oninput = adjPrev; $("adjDays").oninput = adjPrev;
+$("adjSave").onclick = ()=>{ const count=+$("adjCount").value, days=+$("adjDays").value; if(!(count>0&&days>0)) return;
+  S.adjs.push({type:adjType,count,days}); $("adjModal").classList.remove("on"); save(); render(); toast(`${ADJ[adjType].e} ${adjType} eklendi · −${fmt(count*days*ADJ_FACTOR)} SP`, "ok"); };
+
+// hafta
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+const MON=["OCA","ŞUB","MAR","NİS","MAY","HAZ","TEM","AĞU","EYL","EKİ","KAS","ARA"];
+const now=new Date(), wd=(now.getDay()+6)%7, mon=new Date(now); mon.setDate(now.getDate()-wd); const fri=new Date(mon); fri.setDate(mon.getDate()+4);
+$("weekLabel").textContent = `HAFTA ${isoWeek(now)} · ${mon.getDate()} ${MON[mon.getMonth()]} – ${fri.getDate()} ${MON[fri.getMonth()]}`;
+$("gTicks").innerHTML = Array.from({length:11},(_,i)=>{const a=Math.PI*(1-i/10), ra=104, rb=97; return `<line class="tick" x1="${150+ra*Math.cos(a)}" y1="${150-ra*Math.sin(a)}" x2="${150+rb*Math.cos(a)}" y2="${150-rb*Math.sin(a)}" stroke-width="2" stroke-linecap="round"/>`}).join("");
+
+// kapanış
+function openClose(){
+  const c = calc();
+  $("mDate").textContent = `HAFTA ${isoWeek(now)} · ${up(now.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}))}`;
+  $("mSum").innerHTML = [["Net kapasite",fmt(c.net),"SP"],["Planlanan",fmt(c.planned),"SP"],["Doluluk","%"+c.pct,""],["Devam eden",D.prog.length,"iş"],["Yeni eklenen",c.added.length,"iş"],["Backlog'da kalan",c.backlog.length,"iş"]]
+    .map(([k,n,u])=>`<div class="bignum"><div class="n sm">${n}<span class="u">${u}</span></div><div class="k">${k}</div></div>`).join("");
+  const w=[]; if(c.need) w.push(`${c.need} işin eforu girilmedi; kapasite hesabına dahil değil.`);
+  if(c.pct>100) w.push(`Kapasite %${c.pct-100} aşıldı.`); else if(c.pct>=90) w.push(`Kapasitenin %${c.pct}'i kullanılıyor.`);
+  if(c.sprint.some(i=>S.efforts[i.key]?.size==="XXL")) w.push("XXL iş var; bölünmesi önerilir.");
+  $("mWarns").innerHTML = w.map(x=>`<div class="callout"><span class="nt">Uyarı</span>${x}</div>`).join("");
+  $("closeModal").classList.add("on");
+}
+$("closeBtn").onclick = openClose;
+$("nsBtn").onclick = ()=> calc().need ? openMeet() : openClose();
+$("mOk").onclick = async ()=>{
+  if(!canEdit) return;
+  const c=calc(), d=new Date(), p2=n=>String(n).padStart(2,"0");
+  const date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`, time=`${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const task=(i,origin)=>({work_id:i.id, project:i.name, product_owner:i.po, size:S.efforts[i.key]?.size||"", story_point:spOf(i)||0, origin, owners:i.owners});
+  const rec = {archive_id:`SPR-${date.replace(/-/g,"")}-${time.replace(":","")}-${Math.random().toString(36).slice(2,6).toUpperCase()}`,
+    created_at:d.toISOString(), planning_date:date, planning_time:time, designer_count:S.designers, base_capacity:c.base, net_capacity:c.net,
+    planned_sp:c.planned, remaining_sp:c.left, usage_percentage:c.pct, active_item_count:c.sprint.length, backlog_item_count:c.backlog.length,
+    availability_adjustments:S.adjs, planning_note:$("mNote").value.trim(), sheets_synced_at:D.syncedAt?.toISOString()||null,
+    existing_sprint_items:D.prog.map(i=>task(i,"existing")), newly_planned_items:c.added.map(i=>task(i,"new"))};
+  $("mOk").disabled = true;
+  if(cloud){ const {error} = await sb.from("sprint_history").insert({archive_id:rec.archive_id, created_at:rec.created_at, data:rec}); if(error){ $("mOk").disabled=false; return denied(error); } }
+  H.unshift(rec);
+  S = Object.assign(EMPTY(), {designers:S.designers});
+  $("mNote").value=""; $("mOk").disabled=false; save(); $("closeModal").classList.remove("on"); render(); confetti();
+  toast(cloud ? "Sprint planlaması kaydedildi" : "Kaydedildi (yalnız bu tarayıcıda; bulut bağlı değil)", "ok");
+};
+
+/* ================= toplantı modu ================= */
+let mq=[], mi=0, mdir=1;
+function openMeet(){
+  if(!canEdit) return;
+  if(!D.loaded || D.error){ toast("Önce sheet verisi yüklenmeli.", "err"); return; }
+  const c = calc();
+  mq = [...D.prog.filter(i=>spOf(i)==null).map(i=>({it:i, src:"prog"})), ...c.added.filter(i=>spOf(i)==null).map(i=>({it:i, src:"new"})), ...c.backlog.map(i=>({it:i, src:"backlog"}))];
+  mi = 0; mdir = 1; $("meet").classList.add("on"); renderMeet();
+}
+function closeMeet(){ $("meet").classList.remove("on"); render(); }
+function renderMeetTop(){
+  const c = calc(); $("mtPlan").textContent = fmt(c.planned); $("mtNet").textContent = fmt(c.net); $("mtPct").textContent = "%"+c.pct;
+  const bar=$("mtBar"); bar.style.width = Math.min(100,c.pct)+"%"; bar.style.background = c.pct>100?"var(--danger)":c.pct>90?"var(--warn)":"var(--accent)";
+  $("mtPos").textContent = mq.length ? `${Math.min(mi+1,mq.length)} / ${mq.length}` : "0 / 0";
+}
+function renderMeet(){
+  renderMeetTop();
+  const st = $("mtStage");
+  if(mi>=mq.length){ const c=calc();
+    st.innerHTML = `<div class="meet-item slide meet-done"><div class="eyebrow accent">Liste bitti</div><div class="meet-title">Sprint %${c.pct} dolu · ${fmt(c.planned)} / ${fmt(c.net)} SP</div>
+      <div class="meet-foot"><button class="btn btn-lg" id="mBack">← Geri dön</button><button class="btn btn-lg" id="mExit">Panoya dön</button><button class="btn btn-primary btn-lg" id="mFinish">Sprinti kapat</button></div></div>`;
+    $("mBack").onclick=()=>{ mi=Math.max(0,mq.length-1); mdir=-1; renderMeet(); }; $("mExit").onclick=closeMeet; $("mFinish").onclick=()=>{ closeMeet(); openClose(); }; return; }
+  const {it, src} = mq[mi], cur = S.efforts[it.key]?.size, inSprint = src!=="backlog" || S.added.includes(it.key);
+  const srcLbl = {prog:"DEVAM EDEN · EFOR BEKLİYOR", new:"BU SPRİNTE EKLENEN", backlog:"BACKLOG"}[src];
+  st.innerHTML = `<div class="meet-item ${mdir?"slide":""} ${mdir<0?"back":""}">
+    <div class="eyebrow accent">${srcLbl}${it.id?` · ${esc(it.id)}`:""}</div>
+    <div class="meet-title">${esc(it.name)}</div>
+    <div class="meet-meta">${it.channels.map(chBadge).join("")}<span>PO · ${esc(it.po||"—")}</span><span class="av-stack" style="margin-left:0">${it.owners.map(avatar).join("")}</span>${it.sheetSize?`<span class="faint">Sheet'teki boyut: ${it.sheetSize}</span>`:""}</div>
+    <div class="meet-sizes">${SIZES.map((s,i)=>`<button class="msz ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-msz="${s}"><span class="kbd">${i+1}</span><b>${s}</b><span>${fmt(SIZE_SP[s])} SP</span></button>`).join("")}</div>
+    <div class="meet-foot">
+      <button class="btn btn-lg" id="mPrev" ${mi===0?"disabled":""}>← Önceki</button>
+      ${src==="backlog" ? (inSprint ? `<button class="btn btn-lg" id="mToggle">↩ Sprintten çıkar</button>` : `<button class="btn btn-primary btn-lg" id="mToggle">Sprinte al <span class="kbd">Enter</span></button>`) : `<button class="btn btn-primary btn-lg" id="mNext2">Onayla <span class="kbd">Enter</span></button>`}
+      <button class="btn btn-lg" id="mNext">${src==="backlog"&&!inSprint?"Atla":"Sonraki"} <span class="kbd">→</span></button>
+    </div></div>`;
+  st.querySelectorAll("[data-msz]").forEach(b=>b.onclick=()=>{ setSize(it.key, b.dataset.msz); mdir=0; renderMeet(); });
+  $("mPrev").onclick = ()=>meetStep(-1); $("mNext").onclick = ()=>meetStep(1);
+  if($("mToggle")) $("mToggle").onclick = meetEnter; if($("mNext2")) $("mNext2").onclick = meetEnter;
+}
+function meetStep(d){ mi=Math.max(0,Math.min(mq.length, mi+d)); mdir=d; renderMeet(); }
+function meetEnter(){
+  if(mi>=mq.length) return; const {it, src} = mq[mi];
+  if(src==="backlog"){ if(S.added.includes(it.key)) { S.added=S.added.filter(k=>k!==it.key); save(); mdir=0; renderMeet(); return; }
+    S.added.unshift(it.key); seen.bNew.delete(it.key); save(); toast(`“${it.name.slice(0,48)}” sprinte alındı`, "ok"); }
+  meetStep(1);
+}
+$("mtClose").onclick = closeMeet;
+$("meetBtn").onclick = openMeet;
+document.addEventListener("keydown", e=>{
+  if(e.target.matches?.("input,textarea")) return;
+  const meetOn = $("meet").classList.contains("on");
+  if(!meetOn){ if(e.key==="t"||e.key==="T") openMeet(); if(e.key==="Escape") document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); return; }
+  if(e.key==="Escape") return closeMeet();
+  if(e.key==="ArrowRight") return meetStep(1);
+  if(e.key==="ArrowLeft") return meetStep(-1);
+  if(e.key==="Enter") { e.preventDefault(); return meetEnter(); }
+  if(mi<mq.length){ const n=+e.key; if(n>=1&&n<=7){ setSize(mq[mi].it.key, SIZES[n-1]); mdir=0; renderMeet(); }
+    if(e.key==="0"||e.key==="Backspace"){ delete S.efforts[mq[mi].it.key]; save(); mdir=0; renderMeet(); } }
+});
+
+/* ================= konfeti ================= */
+function confetti(){
+  const cv=$("confetti"), ctx=cv.getContext("2d"); cv.width=innerWidth; cv.height=innerHeight;
+  const css=getComputedStyle(document.documentElement), cols=["--accent","--info","--ok","--warn","--size-xxl","--link"].map(v=>css.getPropertyValue(v).trim());
+  const ps=Array.from({length:180},()=>({x:innerWidth/2+(Math.random()-.5)*240,y:innerHeight*.4,vx:(Math.random()-.5)*18,vy:-Math.random()*15-4,r:Math.random()*7+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.3}));
+  let f=0; (function tick(){ ctx.clearRect(0,0,cv.width,cv.height); ps.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();}); if(++f<190) requestAnimationFrame(tick); else ctx.clearRect(0,0,cv.width,cv.height); })();
+}
+
+setInterval(()=>{ if(D.syncedAt && !D.error) $("sheetStatus").lastElementChild.textContent = `Sheet bağlı · ${rel(D.syncedAt)}`; }, 15000);
+/* ================= giriş / bulut ================= */
+let role = null, booted = false;
+function applyMode(){
+  document.body.classList.toggle("viewer", !canEdit);
+  const m=$("modeStatus");
+  m.className = "conn-status " + (canEdit ? "ok" : "");
+  m.lastElementChild.textContent = canEdit ? "Düzenleme" : "Görüntüleme";
+}
+function gate(view, email=""){
+  const g=$("gate"), b=$("gateBody");
+  g.classList.toggle("on", view!=="open"); document.body.classList.toggle("locked", view!=="open");
+  if(view==="open") return;
+  if(view==="loading"){ b.innerHTML = `<div class="center-load" style="min-height:120px"><span class="spinner"></span>Kontrol ediliyor…</div>`; return; }
+  if(view==="login"){
+    b.innerHTML = `<h1 class="title">Giriş yap</h1><p class="sub" style="margin-top:var(--space-2)">E-posta adresinize tek kullanımlık bir giriş linki gönderilir. Yalnız ekip listesindeki adresler girebilir.</p>
+      <div class="field" style="margin-top:var(--space-6)"><label>E-posta</label><input class="input input-lg" type="email" id="gEmail" autocomplete="email" placeholder="ad@sirket.com" value="${esc(email)}"></div>
+      <button class="btn btn-primary btn-lg btn-block" id="gSend">Giriş linki gönder</button>`;
+    const send = async ()=>{ const el=$("gEmail"), v=el.value.trim().toLowerCase();
+      if(!/^\S+@\S+\.\S+$/.test(v)){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake"); return; }
+      $("gSend").disabled=true;
+      const {error} = await sb.auth.signInWithOtp({email:v, options:{emailRedirectTo: location.origin + location.pathname}});
+      if(error){ $("gSend").disabled=false; return toast("Link gönderilemedi: "+error.message, "err"); }
+      gate("sent", v); };
+    $("gSend").onclick = send; $("gEmail").onkeydown = e=>{ if(e.key==="Enter") send(); }; setTimeout(()=>$("gEmail")?.focus(), 50); return;
+  }
+  if(view==="sent"){
+    b.innerHTML = `<h1 class="title">E-postanızı kontrol edin</h1><p class="sub" style="margin-top:var(--space-2)"><b style="color:var(--link)">${esc(email)}</b> adresine bir giriş linki gönderdik. Linke bu cihazda tıklayın; sayfa kendiliğinden açılır.</p>
+      <button class="btn btn-lg btn-block" id="gBack">Başka adres dene</button>`;
+    $("gBack").onclick = ()=>gate("login", email); return;
+  }
+  if(view==="denied"){
+    b.innerHTML = `<h1 class="title">Erişim izniniz yok</h1><p class="sub" style="margin-top:var(--space-2)"><b style="color:var(--link)">${esc(email)}</b> ekip listesinde değil. Erişim için sayfanın sahibine yazın.</p>
+      <button class="btn btn-lg btn-block" id="gOut">Farklı hesapla giriş yap</button>`;
+    $("gOut").onclick = async ()=>{ await sb.auth.signOut(); gate("login"); }; return;
+  }
+  if(view==="setup"){
+    b.innerHTML = `<h1 class="title">Kurulum tamamlanmamış</h1><p class="sub" style="margin-top:var(--space-2)">Supabase tabloları bulunamadı. <span class="mono">supabase/setup.sql</span> dosyasının Supabase SQL Editor'da çalıştırılması gerekiyor.</p>
+      <button class="btn btn-lg btn-block" id="gRetry">Tekrar dene</button>`;
+    $("gRetry").onclick = ()=>enter(); return;
+  }
+}
+async function loadCloud(){
+  const cfg = await sb.from("app_config").select("value").eq("key","sheet_id").maybeSingle();
+  SHEET_ID = cfg.data?.value || null;
+  const st = await sb.from("sprint_state").select("data").eq("id","current").maybeSingle();
+  if(st.data?.data) S = Object.assign(EMPTY(), st.data.data);
+  const hs = await sb.from("sprint_history").select("data").order("created_at",{ascending:false});
+  if(!hs.error) H = hs.data.map(r=>r.data);
+}
+async function migrateLegacy(){
+  try{
+    const res = await fetch(LEGACY_ARCHIVE, {headers:{Authorization:`Bearer ${SUPABASE_ANON}`}}); if(!res.ok) return;
+    const have = new Set(H.map(h=>h.archive_id));
+    const rows = ((await res.json()).records||[]).filter(r=>!have.has(r.archive_id)).map(r=>{ const {screenshot, thumbnail, ...rest}=r; return {archive_id:r.archive_id, created_at:r.created_at, data:rest}; });
+    if(!rows.length) return;
+    const {error} = await sb.from("sprint_history").upsert(rows); if(error) return console.warn(error);
+    H = [...H, ...rows.map(r=>r.data)].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+    toast(`${rows.length} eski planlama kaydı taşındı`, "ok"); render();
+  }catch(e){ console.warn(e); }
+}
+function subscribe(){
+  sb.channel("sprint").on("postgres_changes",{event:"*",schema:"public",table:"sprint_state"}, p=>{
+    if(canEdit || !p.new?.data) return; S = Object.assign(EMPTY(), p.new.data); render();
+  }).on("postgres_changes",{event:"*",schema:"public",table:"sprint_history"}, async ()=>{
+    const hs = await sb.from("sprint_history").select("data").order("created_at",{ascending:false}); if(!hs.error){ H = hs.data.map(r=>r.data); render(); }
+  }).subscribe();
+}
+async function enter(){
+  gate("loading");
+  session = (await sb.auth.getSession()).data.session;
+  if(!session) return gate("login");
+  const r = await sb.rpc("my_role");
+  if(r.error){ console.warn(r.error); return gate("setup"); }
+  role = r.data;
+  if(!role) return gate("denied", session.user.email);
+  try{ await loadCloud(); }catch(e){ console.warn(e); }
+  cloud = true; canEdit = role==="owner";
+  applyMode(); gate("open"); render();
+  if(!SHEET_ID){ D.loaded = true; D.error = "Sheet adresi ayarlı değil"; render(); toast("Sheet adresi Supabase'de ayarlı değil (app_config).", "err"); }
+  else sync();
+  if(!booted){ booted = true; subscribe(); }
+  if(canEdit) migrateLegacy();
+}
+sb.auth.onAuthStateChange((ev)=>{ if(ev==="SIGNED_IN" && !role) enter(); if(ev==="SIGNED_OUT"){ role=null; session=null; canEdit=false; cloud=false; gate("login"); } });
+$("logoutBtn").onclick = async ()=>{ await sb.auth.signOut(); };
+
+/* ---- erişim listesi (yalnız sahip) ---- */
+async function loadTeam(){
+  const {data, error} = await sb.from("allowed_emails").select("email, added_at").order("email");
+  if(error) return toast("Liste okunamadı: "+error.message, "err");
+  $("teamList").innerHTML = data.length ? data.map(r=>`<div class="list-row" style="padding:var(--space-3) var(--space-4);margin-bottom:var(--space-2)"><span class="avatar" style="background:var(${AV[hash(r.email)%AV.length]});color:var(--accent-ink);font-size:var(--fs-sm);font-weight:700">${esc(initials(r.email.split("@")[0].replace(/[._-]/g," ")))}</span><div class="grow">${esc(r.email)}</div><button class="icon-btn danger" data-del="${esc(r.email)}" data-tip="Erişimi kaldır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`).join("")
+    : emptyRep("Henüz kimse eklenmedi","Ekip üyelerinin e-posta adreslerini yukarıdan ekleyin.");
+}
+$("teamBtn").onclick = ()=>{ $("teamModal").classList.add("on"); loadTeam(); setTimeout(()=>$("teamEmail").focus(), 50); };
+async function addTeam(){
+  const el=$("teamEmail"), v=el.value.trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(v)){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake"); return; }
+  el.classList.remove("invalid");
+  const {error} = await sb.from("allowed_emails").upsert({email:v}); if(error) return toast("Eklenemedi: "+error.message, "err");
+  el.value=""; toast(`${v} eklendi`, "ok"); loadTeam();
+}
+$("teamAdd").onclick = addTeam; $("teamEmail").onkeydown = e=>{ if(e.key==="Enter") addTeam(); };
+$("teamList").onclick = async e=>{ const b=e.target.closest("[data-del]"); if(!b) return;
+  const {error} = await sb.from("allowed_emails").delete().eq("email", b.dataset.del); if(error) return toast("Silinemedi: "+error.message, "err");
+  toast(`${b.dataset.del} kaldırıldı`, "ok"); loadTeam(); };
+
+render(); enter();
+</script>
+</body>
+</html>

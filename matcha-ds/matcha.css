@@ -1,0 +1,637 @@
+/* ============================================================
+   Matcha DS · tasarım dili (matcha.css) · TEK KAYNAK
+   Koyu zemin, lime accent, cam (glass) yüzeyler, mono mikro-etiketler.
+
+   KURAL: Yeni UI yaparken önce buradaki bir class'ı kullan. Gereken
+   komponent yoksa BURAYA adlı bir komponent olarak ekle, sonra kullan.
+   Aynı/benzer eleman için ASLA yeni/farklı stil uydurma.
+   Magic number yerine aşağıdaki --radius-* / --space-* / --fs-* token'larını kullan.
+   Envanter ve kullanım kuralları: DESIGN.md
+
+   ŞART: Her sayfanın <body> başında #lg-distortion SVG filtresi bulunmalı
+   (bkz. DESIGN.md "Cam efekti"). Yoksa Chrome/Edge'de cam yüzeyler zeminsiz kalır.
+
+   Dosya düzeni:
+     1. Token'lar          5. Form
+     2. Base (reset)       6. Yüzeyler / veri gösterimi
+     3. Tipografi          7. Geri bildirim / overlay
+     4. Buton              8. Layout (wrap, topbar, tabs, panel)
+                           9. Cam yüzey reçetesi (en sonda; bilerek)
+   ============================================================ */
+
+/* ============================================================
+   1. TOKEN'LAR
+   ============================================================ */
+:root {
+  /* ---- renk ---- */
+  --bg: #0e0e11;
+  --surface: #17171c;
+  --surface-2: #1f1f26;
+  --line: #2c2c36;
+  --line-soft: #232329;
+  --line-hover: #3a3a46;      /* nötr kenarın hover tonu (.btn:hover) */
+  --ink: #f2f2f5;
+  --ink-soft: #9a9aa6;
+  --ink-faint: #66666f;
+  --accent: #E5FF55;          /* lime: YALNIZ buton/aktif/seçili durum */
+  --accent-ink: #0e0e11;      /* lime üstündeki metin */
+  --link: #E8CF7A;            /* sarı: text-link ve metin vurgusu (lime değil) */
+  --warn: #ffb13f;
+  --danger: #ff5a5a;
+  --ok: #5ad19a;
+  --info: #5aa9ff;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+
+  /* ---- durum tint'leri (koyu zemin + kenar çiftleri) ---- */
+  --tint-ok-bg: #20300f;      --tint-ok-line: #2f4417;
+  --tint-warn-bg: #2e2410;    --tint-warn-line: #4a3a16;
+  --warn-soft-line: #3a3018;  /* .btn-warn kenarı */
+  --tint-danger-bg: #2e1414;
+  --danger-soft-bg: #2a1c22;  --danger-soft-line: #3a2730;
+  --tint-info-bg: #12233a;
+  --tint-accent-bg: #1c2010;  --accent-line: #44521f;   /* lime seçili zemin/kenar (.pill.active/.chip.on) */
+  --tint-link-bg: #1d1a0e;    /* sarı vurgu bandı gradyan tonu (.section-highlight) */
+  --callout-bg: #1a212e;      --callout-line: #2a3340;
+  --ok-line: #2a5c44;
+  /* scroll'da yapışan cam bar zemini (sekme şeridi / aksiyon çubuğu) */
+  --glass-bar-bg: rgba(14, 14, 17, 0.82);
+
+  /* ---- radius ---- */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-box: 12px;         /* 2px kenarlıklı kutu ailesi */
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* ---- spacing (4px tabanlı + yarım adımlar) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-3-5: 14px;
+  --space-4: 16px;
+  --space-4-5: 18px;
+  --space-5: 20px;
+  --space-5-5: 22px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+
+  /* ---- font-size ---- */
+  --fs-2xs: 10px;             /* mono mikro-etiket (pill/badge) */
+  --fs-10-5: 10.5px;
+  --fs-xs: 11px;
+  --fs-table-head: 11.5px;
+  --fs-sm: 12px;
+  --fs-12-5: 12.5px;
+  --fs-13: 13px;
+  --fs-13-5: 13.5px;
+  --fs-base: 14px;
+  --fs-14-5: 14.5px;
+  --fs-table: 15px;
+  --fs-lg: 16px;
+  --fs-18: 18px;
+  --fs-xl: 20px;
+  --fs-26: 26px;
+  --fs-2xl: 28px;
+  --fs-3xl: 34px;             /* KPI rakamı */
+
+  /* ---- kontrol ---- */
+  --control-h-lg: 44px;       /* büyük/dokunulabilir kontrol (.input-lg, .btn-lg) */
+  --container: 1024px;        /* .wrap içerik genişliği */
+
+  /* ---- hareket ---- */
+  --ease-smooth: cubic-bezier(.22, .61, .36, 1);
+  --dur-fast: .18s;
+  --dur: .26s;
+  --dur-slow: .42s;
+}
+
+/* ============================================================
+   2. BASE
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background-color: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; overflow-x: clip; }
+a { color: var(--link); }
+button { font-family: inherit; cursor: pointer; }
+input, textarea, select { font-family: inherit; }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+.input:focus-visible, .textarea:focus-visible { outline: none; }  /* girdiler odağı kenar rengiyle gösterir */
+
+/* ---- sayfa zemini: belli belirsiz koyu doku ----
+   Kart/yüzeyler kendi zeminleriyle deseni örter; desen yalnız boşluklarda görünür
+   (cam yüzeylerin kırılma efekti de bu dokuyla belirginleşir).
+   DİKKAT: bir elemanda `background: var(--bg)` SHORTHAND'i deseni sıfırlar →
+   zemin için `background-color` kullan.
+   Alternatif desenler: <html data-bg="bigdots|grid|diagonal|crosshatch|diamond">. */
+body {
+  background-image: radial-gradient(rgba(0,0,0,.32) .75px, transparent .25px);
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+html[data-bg="bigdots"] body {
+  background-image: radial-gradient(rgba(0,0,0,.26) .75px, transparent .25px);
+  background-size: 38px 38px; background-position: -19px -19px;
+}
+html[data-bg="grid"] body {
+  background-image:
+    linear-gradient(to right, rgba(0,0,0,.26) .75px, transparent .25px),
+    linear-gradient(to bottom, rgba(0,0,0,.26) .75px, transparent .25px);
+  background-size: 26px 26px; background-position: -1px -1px;
+}
+html[data-bg="diagonal"] body {
+  background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.26) 0 .5px, transparent .25px 15px);
+  background-size: auto; background-position: 0 0;
+}
+html[data-bg="crosshatch"] body {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(0,0,0,.26) 0 .5px, transparent .25px 18px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.26) 0 .5px, transparent .25px 18px);
+  background-size: auto; background-position: 0 0;
+}
+html[data-bg="diamond"] body {
+  background-image:
+    radial-gradient(rgba(0,0,0,.26) .5px, transparent .25px),
+    radial-gradient(rgba(0,0,0,.26) .5px, transparent .25px);
+  background-size: 30px 30px; background-position: 0 0, 15px 15px;
+}
+
+/* ---- ortak açılış animasyonu (dmReveal) ----
+   display:none → block geçen gövdeler (akordeon, modal, tooltip) bununla yumuşakça iner. */
+@keyframes dmReveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   3. TİPOGRAFİ
+   ============================================================ */
+.eyebrow { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.18em; color: var(--ink-faint); text-transform: uppercase; margin-bottom: var(--space-2); }
+.eyebrow.accent { color: var(--accent); }
+.eyebrow + * { margin-top: 0; }
+.title { font-size: var(--fs-2xl); font-weight: 680; letter-spacing: -0.02em; line-height: 1.05; margin-top: var(--space-2); }
+.title span { color: var(--accent); }
+.title.sm { font-size: var(--fs-xl); margin: var(--space-1) 0 0; }   /* panel başlığı boyu */
+.sub { color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.5; }
+.muted { color: var(--ink-soft); }
+.faint { color: var(--ink-faint); }
+.mono { font-family: var(--mono); }
+.hint-text { margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--ink-faint); }  /* alan dışı küçük not */
+
+/* ============================================================
+   4. BUTON
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: var(--surface-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: var(--space-2-5) var(--space-4); font-size: var(--fs-base); font-weight: 500; font-family: var(--sans);
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.btn:hover { border-color: var(--line-hover); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.05); border-color: var(--accent); }
+.btn-ghost { background: transparent; }
+.btn-danger { color: var(--danger); border-color: var(--danger-soft-line); }
+.btn-danger:hover { background: var(--danger-soft-bg); border-color: var(--danger); }
+.btn-warn { color: var(--warn); border-color: var(--warn-soft-line); }
+.btn-warn:hover { background: var(--tint-warn-bg); border-color: var(--warn); }
+.btn-block { width: 100%; justify-content: center; margin-top: var(--space-3); }
+.btn-icon { padding: var(--space-2-5); justify-content: center; }
+.btn-icon svg { width: 18px; height: 18px; flex: none; }
+.btn-sm { padding: 6px var(--space-2-5); font-size: var(--fs-sm); border-radius: var(--radius-sm); }
+.btn-lg { min-height: var(--control-h-lg); padding: 0 var(--space-5); font-size: var(--fs-table); }
+.btn-fixed { white-space: nowrap; min-width: 150px; justify-content: center; flex: none; }  /* etiket değişse de zıplamaz */
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:disabled:hover { filter: none; }
+/* İki etiket arasında geçen buton ("Tümünü Aç" / "Tümünü Kapat"): genişlik en uzun etikete
+   sabitlenir, buton zıplamaz. En uzun etiketi data-longest'e yaz. */
+.btn-toggle { display: inline-block; text-align: center; }
+.btn-toggle::before { content: attr(data-longest); display: block; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* ---- hayalet ikon butonu (kopyala/göz/sil gibi ikon aksiyonları) ---- */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; background: transparent; border: 1px solid transparent;
+  border-radius: var(--radius-sm); color: var(--ink-faint); cursor: pointer;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.icon-btn:hover { color: var(--ink); background: var(--surface-2); border-color: var(--line); }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn.sm { width: 26px; height: 26px; }
+.icon-btn.sm svg { width: 15px; height: 15px; }
+.icon-btn.danger:hover { color: var(--danger); background: var(--danger-soft-bg); border-color: var(--danger-soft-line); }
+
+/* ============================================================
+   5. FORM
+   ============================================================ */
+.field { display: block; margin-bottom: var(--space-3-5); }
+.field > label { display: block; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+.field .hint { font-size: var(--fs-xs); color: var(--ink-faint); margin-top: var(--space-1); line-height: 1.4; }
+.input, .textarea, select.input {
+  width: 100%; background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: var(--space-2-5) var(--space-3); font-size: var(--fs-base); outline: none;
+  transition: border-color .15s;
+}
+.input-lg { min-height: var(--control-h-lg); }
+.input::placeholder, .textarea::placeholder { color: var(--ink-soft); opacity: .42; }
+.input:focus, .textarea:focus, select.input:focus { border-color: var(--accent); }
+/* Hata stili: kullanıcı göndermeyi DENEDİKTEN sonra ekle, ilk açılışta kırmızı gösterme. */
+.input.invalid, .input.invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
+.input.shake { animation: inputShake .42s cubic-bezier(.36,.07,.19,.97); }
+@keyframes inputShake {
+  10%,90% { transform: translateX(-1px); }
+  20%,80% { transform: translateX(2px); }
+  30%,50%,70% { transform: translateX(-5px); }
+  40%,60% { transform: translateX(5px); }
+}
+.textarea { resize: vertical; min-height: 90px; font-family: var(--mono); font-size: var(--fs-12-5); line-height: 1.5; }
+.row { display: flex; gap: var(--space-3); }
+.row > * { flex: 1; }
+@media (max-width: 600px) { .row { flex-direction: column; } }
+
+/* input içine sağda ikon-buton gömme (kopyala, şifre göster) */
+.in-wrap { position: relative; flex: 1; display: flex; min-width: 0; }
+.in-wrap .input { flex: 1; padding-right: 42px; }
+.in-wrap .icon-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+
+/* ---- checkbox satırı ---- */
+.checkrow { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-13); color: var(--ink-soft); cursor: pointer; user-select: none; }
+.checkrow input {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0;
+  width: 20px; height: 20px; border-radius: var(--radius-xs);
+  border: 1.5px solid var(--line); background: transparent center/13px no-repeat;
+  cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+.checkrow input:checked {
+  background-color: var(--accent); border-color: var(--accent);
+  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.8L5.2 9.5L10.5 3.5" stroke="%230e0e11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+}
+
+/* ---- switch (aç/kapa satırı) ----
+   Tıklanabilir satır + sağda pist & topuz. Açık durum = .on (JS taşır; input gizli). */
+.switch-row { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-4) var(--space-6) var(--space-7); border-radius: var(--radius-lg); cursor: pointer; }
+.switch-row input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.switch-name { display: block; font-weight: 600; font-size: var(--fs-lg); color: var(--ink); }
+.switch-desc { display: block; font-size: var(--fs-base); color: var(--ink-soft); margin-top: 2px; }
+.switch-track { flex: none; width: 40px; height: 22px; border-radius: var(--radius-pill); background: var(--line); border: 1px solid var(--line); position: relative; transition: border-color .18s ease; }
+.switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink-faint); transition: transform .18s ease, background .18s ease; }
+.switch-row.on .switch-track { border-color: var(--accent); }
+.switch-row.on .switch-track::after { transform: translateX(18px); background: var(--accent); }
+
+/* ---- büyük radiobox (.choose / .choice) ----
+   Kart gibi seçenekler. Anatomi: .ci (opsiyonel ikon) · .ct (b başlık + span açıklama) · .cr (radyo).
+   Seçili = .on. Modifier: .choose.stack (dikey liste), .choice.sm (kompakt, 44px dokunulabilir). */
+.choose { display: flex; gap: var(--space-4); margin-bottom: var(--space-5); }
+.choice { position: relative; flex: 1; display: flex; gap: var(--space-4); align-items: flex-start; text-align: left; padding: var(--space-4-5) var(--space-5); border: 2px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); font-family: var(--sans); cursor: pointer; transition: border-color .15s, background .15s; }
+.choice:hover { border-color: var(--ink-faint); }
+.choice .ci { width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: var(--fs-18); color: var(--ink-soft); flex: none; }
+.choice .ct { flex: 1; min-width: 0; }
+.choice .ct b { font-size: var(--fs-table); font-weight: 650; display: block; color: var(--ink-soft); }
+.choice .ct span { font-size: var(--fs-13); color: var(--ink-faint); margin-top: var(--space-1); line-height: 1.45; display: block; }
+.choice .cr { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex: none; margin-top: 2px; }
+.choice.on { border-color: var(--accent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 60%), var(--surface); }
+.choice.on .ci { color: var(--ink); }
+.choice.on .ct b { color: var(--ink); }
+.choice.on .ct span { color: var(--ink-soft); }
+.choice.on .cr { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+.choose.stack { flex-direction: column; gap: var(--space-2-5); margin-bottom: 0; }
+.choice.sm { padding: var(--space-3) var(--space-4); gap: var(--space-3); min-height: var(--control-h-lg); align-items: center; }
+.choice.sm .cr { width: 22px; height: 22px; margin-top: 0; }
+.choice.sm .ct b { font-size: var(--fs-13-5); font-weight: 600; }
+@media (max-width: 600px) { .choose { flex-direction: column; } }
+
+/* ============================================================
+   6. YÜZEYLER / VERİ GÖSTERİMİ
+   (zeminler en sondaki cam reçetesinden gelir)
+   ============================================================ */
+.card { border-radius: var(--radius-lg); padding: var(--space-6); }
+.card + .card { margin-top: var(--space-6); }
+
+/* kart içi iki kolon (320px tabanlı esnek) */
+.col-split { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; }
+.col-split.center { justify-content: center; }
+
+/* ---- KPI sayı kutusu: büyük lime rakam (.n) + mono etiket (.k) + alt not (.s) ---- */
+.bignums { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); margin-bottom: var(--space-4); }
+.bignum { border-radius: var(--radius-lg); padding: var(--space-6); }
+.bignum .n { font-size: var(--fs-3xl); font-weight: 720; letter-spacing: -.02em; color: var(--accent); line-height: 1; }
+.bignum .n.sm { font-size: var(--fs-26); }
+.bignum .k { font-family: var(--mono); font-size: var(--fs-10-5); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin-top: var(--space-3-5); }
+.bignum .s { font-size: var(--fs-12-5); color: var(--ink-faint); margin-top: var(--space-1); }
+@media (max-width: 720px) { .bignums { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---- liste satırı: solda avatar/ikon, ortada ad/açıklama (flex:1), sağda aksiyon ---- */
+.list-row { display: flex; align-items: center; gap: var(--space-3); border-radius: var(--radius-lg); padding: var(--space-6); }
+.list-row > .grow { flex: 1; min-width: 0; }
+
+/* ---- tablo (.num = sağa hizalı sütun) ---- */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  font-family: var(--mono); font-size: var(--fs-10-5); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink-faint); font-weight: 500; text-align: left; padding: var(--space-2-5) var(--space-3-5);
+  border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; white-space: nowrap;
+  transition: color .12s;
+}
+.table th:hover { color: var(--ink-soft); }
+.table th.num, .table td.num { text-align: right; }
+.table td { padding: 15px var(--space-3-5); border-bottom: 1px solid var(--line-soft); font-size: var(--fs-base); vertical-align: middle; }
+.table tbody tr { cursor: pointer; transition: background .12s; }
+.table tbody tr:hover td { background: var(--surface); }
+
+/* ---- avatar ---- */
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: var(--fs-lg); flex-shrink: 0; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- pill (mono çerçeveli etiket) ---- */
+.pill { display: inline-block; font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .08em; padding: 3px var(--space-2); border-radius: var(--radius-pill); border: 1px solid var(--line); color: var(--ink-soft); text-transform: uppercase; }
+.pill.active { color: var(--accent); border-color: var(--accent-line); background: var(--tint-accent-bg); }
+
+/* ---- badge (dolu renkli durum etiketi) ---- */
+.badge { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; padding: 3px var(--space-2); border-radius: var(--radius-xs); font-weight: 600; white-space: nowrap; }
+.badge.green { background: var(--tint-ok-bg); color: var(--accent); }
+.badge.red { background: var(--tint-danger-bg); color: var(--danger); }
+.badge.amber { background: var(--tint-warn-bg); color: var(--warn); }
+.badge.blue { background: var(--tint-info-bg); color: var(--info); }
+
+/* ---- chip (tıklanabilir sayaçlı filtre; seçili = .on) ---- */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-family: var(--mono); font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-soft);
+  cursor: pointer; line-height: 1;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+.chip:hover { border-color: var(--ink-faint); }
+.chip .chip-dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--ink-faint); flex: none; }
+.chip .chip-n { color: var(--ink-faint); }
+.chip.on { border-color: var(--accent); background: var(--tint-accent-bg); color: var(--ink); }
+.chip.on .chip-n { color: var(--ink); }
+
+/* ---- bağlantı/durum etiketi (nokta + metin; .ok/.warn nabız atar) ---- */
+.conn-status { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; font-weight: 600; line-height: 1; padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-faint); white-space: nowrap; }
+.conn-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.conn-status.ok { color: var(--accent); border-color: var(--tint-ok-line); background: var(--tint-ok-bg); }
+.conn-status.warn { color: var(--warn); border-color: var(--tint-warn-line); background: var(--tint-warn-bg); }
+.conn-status.ok .dot, .conn-status.warn .dot { animation: connPulse 1.6s ease-in-out infinite; }
+@keyframes connPulse {
+  0%   { opacity: 1;   box-shadow: 0 0 0 0 currentColor; }
+  70%  { opacity: .65; box-shadow: 0 0 0 5px transparent; }
+  100% { opacity: 1;   box-shadow: 0 0 0 0 transparent; }
+}
+
+/* ---- akordeon (kapalı başlar, .open ile açılır) ---- */
+.chev { color: var(--ink-faint); font-size: var(--fs-sm); transition: transform var(--dur) var(--ease-smooth); width: 14px; flex: none; }
+.acc { border: 1px dashed var(--line); border-radius: var(--radius-md); transition: border-color .15s ease; }
+.acc + .acc { margin-top: var(--space-3); }
+.acc:hover { border-color: var(--ink-faint); }
+.acc-bar { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3-5) var(--space-4); background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; text-align: left; color: var(--ink); }
+.acc-bar:hover { background: var(--surface-2); }
+.acc:not(.open) .acc-bar { min-height: 66px; }
+.acc.open .acc-bar .chev { transform: rotate(90deg); }
+.acc-bar .t { flex: 1; font-size: var(--fs-base); font-weight: 580; }
+.acc.open .acc-bar { border-bottom: 1px dashed var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.acc-body { display: none; padding: var(--space-4) var(--space-5) var(--space-5); }
+.acc.open .acc-body { display: block; animation: dmReveal var(--dur) var(--ease-smooth) both; }
+.acc-body > :first-child { margin-top: 0; }
+
+/* ---- ilerleme çubuğu (doluluk = > i width) ---- */
+.progress { height: 6px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .3s ease; }
+
+/* ---- ilerleme çemberi (X/5 rozeti; yay = --ring yüzdesi 0-100, yumuşak dolar) ---- */
+@property --ring { syntax: "<number>"; inherits: false; initial-value: 0; }
+.ring { --ring: 0; width: 56px; height: 56px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--ring) * 1%), var(--line) 0); transition: --ring .7s var(--ease-smooth); }
+.ring > span { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink); white-space: nowrap; }
+.ring-col { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
+
+/* ---- numaralı öneri listesi ---- */
+.recs { display: flex; flex-direction: column; gap: var(--space-2-5); }
+.rec { display: flex; gap: var(--space-3); align-items: flex-start; }
+.rec-i { font-family: var(--mono); font-size: var(--fs-table-head); font-weight: 700; width: 24px; height: 24px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; flex: none; color: var(--ink); }
+.rec-t { font-size: var(--fs-base); font-weight: 500; line-height: 1.35; color: var(--ink); }
+.rec .rs { font-size: var(--fs-13); color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
+
+/* ---- bilgi kutusu (callout; .ok = olumlu, .nt = mono "NOT" etiketi) ---- */
+.callout { background: var(--callout-bg); border: 1px solid var(--callout-line); border-radius: var(--radius-box); padding: var(--space-4); color: var(--ink-soft); font-size: var(--fs-13); line-height: 1.55; margin-bottom: var(--space-4-5); }
+.callout .nt { font-family: var(--mono); font-size: var(--fs-10-5); letter-spacing: .1em; color: var(--ink-faint); margin-right: 6px; text-transform: uppercase; }
+.callout.ok { border-color: var(--ok-line); background: color-mix(in srgb, var(--ok) 7%, transparent); color: var(--ok); }
+
+/* ---- bölüm vurgu bandı ("sıradaki adım" / CTA) ----
+   Sarı (--link) kenarlı, koyu gradyanlı band: solda mono eyebrow + başlık (+ .sub), sağda .btn.
+   .done = tamamlandı tonu (yeşil eyebrow). */
+.section-highlight {
+  display: flex; align-items: center; gap: var(--space-5);
+  border: 1px solid var(--link);
+  background: linear-gradient(180deg, var(--tint-link-bg), var(--surface));
+  border-radius: var(--radius-lg); padding: var(--space-5);
+  margin-bottom: var(--space-6); flex-wrap: wrap;
+  transform: translateZ(0);  /* Firefox: cam komşular varken bandın boyanmaması gotcha'sı */
+}
+.section-highlight-txt { flex: 1; min-width: 240px; }
+.section-highlight-eyebrow { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--link); }
+.section-highlight-title { font-size: var(--fs-xl); font-weight: 660; margin-top: var(--space-1); color: var(--ink); }
+.section-highlight-title b { color: var(--link); }
+.section-highlight .sub { margin-top: var(--space-3); }
+.section-highlight .btn { flex: none; white-space: nowrap; }
+.section-highlight.done .section-highlight-eyebrow { color: var(--ok); }
+
+/* ---- boş durum: .empty = basit dashed kutu; .empty-rep = ikon + başlık + CTA ---- */
+.empty { text-align: center; color: var(--ink-faint); font-size: var(--fs-base); padding: var(--space-8) var(--space-5); border: 2px dashed var(--line); border-radius: var(--radius-md); }
+.empty-rep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px var(--space-6); text-align: center; }
+.empty-rep .empty-ico { width: 48px; height: 48px; color: var(--ink-faint); opacity: .7; margin-bottom: 6px; }
+.empty-rep .empty-rep-t { font-size: var(--fs-xl); font-weight: 640; color: var(--ink); letter-spacing: -.01em; }
+.empty-rep .empty-rep-s { font-size: var(--fs-table); color: var(--ink-faint); }
+.empty-rep .empty-rep-acts { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4-5); align-items: stretch; }
+.empty-rep .empty-rep-acts .btn { justify-content: center; }
+
+/* ============================================================
+   7. GERİ BİLDİRİM / OVERLAY
+   ============================================================ */
+/* ---- yükleme ---- */
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; opacity: .9; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.center-load { display: flex; align-items: center; justify-content: center; gap: var(--space-2-5); min-height: 100vh; color: var(--ink-soft); font-size: var(--fs-base); }
+
+/* ---- toast (alt-ortada cam bildirim; .show ile görünür, .err/.ok renk) ---- */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+  background: rgba(28,30,36,.72); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4-5); font-family: var(--sans); font-size: var(--fs-13); color: var(--ink);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+  box-shadow: 0 8px 30px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.err { border-color: var(--danger); color: #fff; }
+.toast.ok { border-color: var(--ok); color: #fff; }
+
+/* ---- çapalı toast (formun hemen altından kayar; kapsayıcı position:relative ister) ---- */
+.toast-anchored {
+  position: absolute; top: calc(100% + var(--space-3)); left: 0; right: 0;
+  background: var(--surface-2); border: 1px solid var(--danger); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); font-size: var(--fs-13); color: #fff; text-align: center;
+  opacity: 0; transform: translateY(-10px); pointer-events: none;
+  transition: opacity var(--dur-fast), transform var(--dur-fast); z-index: 2;
+  box-shadow: 0 8px 30px rgba(0,0,0,.4);
+}
+.toast-anchored.show { opacity: 1; transform: translateY(0); }
+.toast-anchored.ok { border-color: var(--ok); }
+
+/* ---- yukarı çık butonu (sağ-alt, .show ile belirir) ---- */
+.to-top {
+  position: fixed; right: var(--space-6); bottom: var(--space-6);
+  width: var(--control-h-lg); height: var(--control-h-lg);
+  display: grid; place-items: center; border-radius: var(--radius-pill);
+  background: rgba(28,30,36,.72); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.14); color: var(--ink); cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.1);
+  opacity: 0; pointer-events: none; transform: translateY(12px) scale(.92);
+  transition: opacity .22s, transform .22s, border-color .18s, color .18s; z-index: 35;
+}
+.to-top svg { width: 20px; height: 20px; display: block; }
+.to-top:hover { border-color: rgba(255,255,255,.28); color: var(--accent); }
+.to-top.show { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+
+/* ---- tooltip: host elemana data-tip="metin" ver; hover'da üstte balon + ok ---- */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + var(--space-2)); left: 50%; transform: translateX(-50%);
+  background: var(--surface-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--sans); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; text-transform: none;
+  white-space: normal; width: max-content; max-width: 260px; line-height: 1.45; text-align: left;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  pointer-events: none; z-index: 80;
+  animation: dmReveal var(--dur) var(--ease-smooth) both;
+}
+[data-tip]:hover::before {
+  content: ""; position: absolute; bottom: calc(100% + 3px); left: 50%;
+  transform: translateX(-50%); border: 5px solid transparent;
+  border-top-color: var(--line); z-index: 80; pointer-events: none;
+}
+/* disabled butonda tooltip çalışmaz (hover olayı yok) → butonu <span data-tip> ile sarmala. */
+
+/* ---- modal (ortalı overlay; .modal-bg.on ile açılır) ---- */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: var(--space-5); z-index: 40; }
+.modal-bg.on { display: flex; }
+.modal { border-radius: var(--radius-xl); padding: var(--space-6); width: 100%; max-width: 560px; max-height: 86vh; overflow: auto; }
+.modal-bg.on .modal { animation: dmReveal var(--dur) var(--ease-smooth) both; }
+.modal h3 { font-size: var(--fs-18); margin-bottom: var(--space-4); }
+.modal-acts { display: flex; gap: var(--space-2-5); justify-content: flex-end; margin-top: var(--space-5); }
+
+/* ---- drawer (sağdan açılan panel; <div class="modal-bg drawer-bg on"><div class="modal drawer">) ---- */
+.drawer-bg { align-items: stretch; justify-content: flex-end; padding: 0; }
+.drawer {
+  max-width: 470px; width: 100%; height: 100%; max-height: 100%;
+  border-radius: 0; border: 0; border-left: 1px solid var(--line);
+  padding: 0; overflow: hidden; display: flex; flex-direction: column;
+}
+.drawer-bg.on .drawer { animation: drawerIn .22s var(--ease-smooth); }
+@keyframes drawerIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.drawer-head { padding: var(--space-4-5) var(--space-6) var(--space-3-5); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.drawer-acts { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-4); }
+.drawer-acts .spring { flex: 1; }
+.drawer h3 { margin-bottom: 0; }
+.drawer-body { padding: var(--space-4-5) var(--space-6) 28px; overflow: auto; overscroll-behavior: contain; flex: 1; }
+
+/* ============================================================
+   8. LAYOUT
+   ============================================================ */
+.wrap { max-width: var(--container); margin: 0 auto; padding: 28px var(--space-5) 100px; }
+
+/* ---- üst bar: solda marka, sağda aksiyonlar ---- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: 6px; flex-wrap: wrap; }
+.topbar-acts { display: flex; align-items: center; gap: var(--space-2-5); }
+.brand { display: flex; align-items: center; gap: var(--space-4); }
+.brand .logo { font-size: 44px; line-height: 1; }
+.brand b { font-size: 24px; font-weight: 680; letter-spacing: -.01em; }
+.brand .slug { font-family: var(--mono); font-size: var(--fs-table); color: var(--ink-faint); margin-top: 3px; }
+
+/* ---- sekme şeridi: alt çizgili; aktif = .on (lime alt çizgi). Scroll'da yapışır;
+   JS yapıştığını algılayınca .stuck ekleyebilir (cam zemin + gölge). ---- */
+.tabs {
+  display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); margin: var(--space-5-5) 0 var(--space-7);
+  position: sticky; top: 0; z-index: 33; overflow-x: auto; scrollbar-width: none;
+  transition: background .2s, box-shadow .2s;
+}
+.tabs.stuck {
+  background: var(--glass-bar-bg);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+}
+.tabs button {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent; border: 0; border-bottom: 2px solid transparent; flex: none;
+  color: var(--ink-soft); padding: var(--space-2-5) var(--space-1); margin-right: var(--space-3-5);
+  font-size: var(--fs-table); font-weight: 560; white-space: nowrap; transition: color .15s, border-color .15s;
+}
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button.soon, .tabs button.soon:hover { color: var(--ink-faint); cursor: default; }  /* "yakında" sekmesi */
+.tab-ico { flex: none; width: 18px; height: 18px; }
+.tab-count { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-faint); background: var(--surface-2); border-radius: var(--radius-pill); padding: 1px 7px; }
+
+/* ---- sekme paneli (.panel.on görünür; yumuşak giriş) ---- */
+.panel { display: none; }
+.panel.on { display: block; animation: panelIn .28s var(--ease-smooth) both; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.panel > .card + .card { margin-top: var(--space-7); }   /* panel blokları arası 32px */
+.panel > .section-highlight { margin-bottom: var(--space-7); }
+
+@media (prefers-reduced-motion: reduce) {
+  .acc.open .acc-body, .modal-bg.on .modal, .panel.on, .conn-status .dot { animation: none; }
+}
+
+/* ============================================================
+   9. CAM YÜZEY REÇETESİ (glassmorphism + liquid glass)
+   Bilerek EN SONDA: yukarıdaki tekil tanımları eşit özgüllükle ezer.
+   Cam grubuna yeni bir yüzey eklemek için selector listesine ekle.
+   ============================================================ */
+.card, .bignum, .modal, .list-row {
+  background: linear-gradient(135deg, rgba(255,255,255,.045), rgba(255,255,255,.01) 55%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.11);
+  box-shadow:
+    0 8px 32px rgba(0,0,0,.40),
+    inset 0 1px 0 rgba(255,255,255,.09),
+    inset 0 0 0 1px rgba(255,255,255,.02);
+}
+
+/* Gizli SVG filtre bloğu akışı itmesin (svg inline olduğu için 0×0 iken bile satır kutusu üretir). */
+.lg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Liquid glass: backdrop önce bulanır, sonra #lg-distortion ile bükülür → cam kenarında kırılma.
+   Yalnız Chrome/Edge destekler; Safari/Firefox yukarıdaki düz cama düşer (kırık değil, efektsiz). */
+@supports (backdrop-filter: blur(1px) url(#lg-distortion)) or (-webkit-backdrop-filter: blur(1px) url(#lg-distortion)) {
+  .card, .bignum, .modal, .list-row {
+    background: linear-gradient(135deg, rgba(255,255,255,.045), rgba(255,255,255,.007) 55%);
+    -webkit-backdrop-filter: blur(2px) saturate(1.6) url(#lg-distortion);
+    backdrop-filter: blur(2px) saturate(1.6) url(#lg-distortion);
+    box-shadow:
+      0 8px 32px rgba(0,0,0,.42),
+      inset 0 1px 0 rgba(255,255,255,.16),
+      inset 0 0 0 1px rgba(255,255,255,.04),
+      inset 0 -10px 26px rgba(255,255,255,.03);
+  }
+}
+
+/* Üst katman (modal/drawer) sayfanın üstünde durur → tabanı opak, yoksa arkası okunmaz olur. */
+.modal {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.012) 55%),
+    rgba(22,24,29,.94);
+}
