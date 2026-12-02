@@ -334,3 +334,20 @@ body.locked .peek-layer { display: none; }
 .peek-say[data-edge="left"]   { left: calc(var(--peek-h) * .78); transform-origin: 0 100%; border-bottom-left-radius: var(--radius-xs); }
 .peek-say[data-edge="right"]  { right: calc(var(--peek-h) * .78); transform-origin: 100% 100%; border-bottom-right-radius: var(--radius-xs); }
 @media (prefers-reduced-motion: reduce) { .peek-layer { display: none; } }
+
+/* ---- 23. Yumurta karakter aksesuarları (özgün) ---- */
+:root { --acc-dark: #23232c; --acc-red: #e5484d; --acc-gold: #f5c542; --acc-purple: #6d4bd8; --acc-teal: #1fa39a; --acc-blue: #3b6fd8; --acc-pink: #ff6fae; --acc-white: #fbfaf6; }
+.acc-dark { fill: var(--acc-dark); }
+.acc-dark-s { fill: none; stroke: var(--acc-dark); stroke-linecap: round; }
+.acc-hi { fill: rgba(255,255,255,.35); }
+.acc-red { fill: var(--acc-red); }
+.acc-gold { fill: var(--acc-gold); stroke: color-mix(in srgb, var(--acc-gold) 60%, #000); stroke-width: .8; }
+.acc-purple { fill: var(--acc-purple); }
+.acc-teal { fill: var(--acc-teal); }
+.acc-blue { fill: var(--acc-blue); }
+.acc-pink { fill: var(--acc-pink); }
+.acc-light { fill: var(--acc-white); }
+.acc-white { fill: var(--acc-white); stroke: #d9d6cc; stroke-width: .8; }
+.acc-line { fill: none; stroke: #d9d6cc; stroke-width: 1; }
+.acc-line-l { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.6; stroke-linecap: round; }
+.acc-glass { fill: rgba(255,255,255,.12); stroke: var(--acc-dark); stroke-width: 2.4; }

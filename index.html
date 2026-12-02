@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022212">
-<link rel="stylesheet" href="sprint.css?v=202612022212">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022214">
+<link rel="stylesheet" href="sprint.css?v=202612022214">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -611,7 +611,45 @@ function critique(){
 }
 
 const EGG_PATH = "M30 3C15 3 5 30 5 47c0 15 11 26 25 26s25-11 25-26C55 30 45 3 30 3z";
-function eggSvg(mood){
+// her tasarımcıya özgün bir karakter: aksesuarlar yumurtanın 60×80 koordinatında çizilir
+const ACCESSORIES = [
+  { id:"dj", label:"DJ", back:"", front:`
+      <path class="acc-dark-s" d="M7 40Q8 4 30 4T53 40" stroke-width="4"/>
+      <rect class="acc-dark" x="1" y="32" width="9" height="17" rx="4"/><rect class="acc-dark" x="50" y="32" width="9" height="17" rx="4"/>
+      <rect class="acc-hi" x="3" y="35" width="3" height="11" rx="1.5"/><rect class="acc-hi" x="54" y="35" width="3" height="11" rx="1.5"/>` },
+  { id:"pirate", label:"Korsan", back:"", front:`
+      <path class="acc-red" d="M7 22Q30 -6 53 22Q30 14 7 22z"/>
+      <circle class="acc-light" cx="30" cy="12" r="2.2"/>
+      <path class="acc-dark-s" d="M8 26L52 44" stroke-width="1.8"/>
+      <ellipse class="acc-dark" cx="40" cy="36" rx="8.5" ry="8"/>` },
+  { id:"chef", label:"Şef", back:"", front:`
+      <circle class="acc-white" cx="19" cy="2" r="9"/><circle class="acc-white" cx="30" cy="-3" r="10"/><circle class="acc-white" cx="41" cy="2" r="9"/>
+      <rect class="acc-white" x="16" y="2" width="28" height="11" rx="2"/>
+      <path class="acc-line" d="M16 10h28"/>` },
+  { id:"wizard", label:"Büyücü", back:"", front:`
+      <path class="acc-purple" d="M12 15L37 -26L48 15z"/>
+      <ellipse class="acc-purple" cx="30" cy="15" rx="22" ry="4.5"/>
+      <path class="acc-gold" d="M34 -6l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"/>
+      <circle class="acc-gold" cx="24" cy="6" r="1.4"/>` },
+  { id:"nerd", label:"Gözlüklü", back:"", front:`
+      <path class="acc-teal" d="M8 20Q30 -12 52 20Q30 12 8 20z"/>
+      <path class="acc-line-l" d="M13 14Q30 6 47 14M11 18Q30 10 49 18"/>
+      <circle class="acc-teal" cx="30" cy="-2" r="4"/>
+      <circle class="acc-glass" cx="20" cy="36" r="10"/><circle class="acc-glass" cx="40" cy="36" r="10"/>
+      <path class="acc-dark-s" d="M30 35h0.1M10 35l-5-2M50 35l5-2" stroke-width="2"/>` },
+  { id:"crown", label:"Kral", back:"", front:`
+      <path class="acc-gold" d="M13 16L11 0L20 8L30 -4L40 8L49 0L47 16z"/>
+      <circle class="acc-red" cx="30" cy="9" r="2.6"/><circle class="acc-blue" cx="19" cy="12" r="1.8"/><circle class="acc-blue" cx="41" cy="12" r="1.8"/>` },
+  { id:"party", label:"Parti", back:"", front:`
+      <path class="acc-pink" d="M18 14L30 -22L42 14z"/>
+      <path class="acc-line-l" d="M22 3L35 -5M20 9L38 -1"/>
+      <circle class="acc-gold" cx="30" cy="-23" r="4"/>` },
+  { id:"cap", label:"Kasketli", back:"", front:`
+      <path class="acc-blue" d="M8 22Q30 -10 52 22z"/>
+      <path class="acc-blue" d="M30 20Q50 16 62 24Q46 26 30 22z"/>
+      <circle class="acc-light" cx="30" cy="5" r="2"/>` }
+];
+function eggSvg(mood, acc){
   const f = FACE[mood], dx = (Math.random()*3-1.5).toFixed(1), dy = (-1-Math.random()*1.2).toFixed(1);
   const eye = cx => `<circle class="egg-eye-w" cx="${cx}" cy="36" r="7.6"/><circle class="egg-eye-p" cx="${(cx+ +dx).toFixed(1)}" cy="${(36+ +dy).toFixed(1)}" r="3.3"/><circle class="egg-eye-g" cx="${(cx+ +dx-1).toFixed(1)}" cy="${(36+ +dy-1.2).toFixed(1)}" r=".9"/>`;
   return `<svg viewBox="0 0 70 92" aria-hidden="true">
@@ -627,10 +665,12 @@ function eggSvg(mood){
       <path class="egg-mouth" d="${f.mouth}"/>
       <path class="egg-blush" d="M10 47l3.5-1.5M12 49l3.5-1.5M46.5 45.5l3.5 1.5M44.5 47.5l3.5 1.5"/>
       <path class="egg-sweat" d="M50 20c2.4 4.4 3.4 7 0 9-3.4-2-2.4-4.6 0-9z"/>
+      ${acc ? `<g class="egg-acc">${acc.front}</g>` : ""}
     </g>
   </svg>`;
 }
-// ekip renkleri sabit sırayla dağıtılır → herkesin rengi farklı
+// ekip renkleri ve karakterleri sabit sırayla dağıtılır → herkes farklı
+const eggAcc = name => { const i = teamNames().indexOf(name); return ACCESSORIES[(i<0?hash(name):i) % ACCESSORIES.length]; };
 const eggColor = name => { const i = teamNames().indexOf(name); return `var(${EGG_COLORS[(i<0?hash(name):i) % EGG_COLORS.length]})`; };
 
 async function peek(name, text, ms=3000){
@@ -641,7 +681,7 @@ async function peek(name, text, ms=3000){
   p.className = "peeker"; p.dataset.edge = edge; p.dataset.mood = mood; p.style.setProperty("--egg", eggColor(name));
   const at = edge==="bottom" ? W*(.12 + Math.random()*.7) : H*(.3 + Math.random()*.5);
   if(edge==="bottom") p.style.left = `${Math.round(at)}px`; else p.style.top = `${Math.round(at)}px`;
-  p.innerHTML = `<div class="peeker-rot"><div class="peeker-egg">${eggSvg(mood)}</div></div>`;
+  p.innerHTML = `<div class="peeker-rot"><div class="peeker-egg">${eggSvg(mood, eggAcc(name))}</div></div>`;
   const say = document.createElement("div"); say.className = "peek-say"; say.dataset.edge = edge; say.style.setProperty("--egg", eggColor(name));
   say.innerHTML = `<b></b><span></span>`; say.querySelector("b").textContent = name.split(/\s+/)[0]; say.querySelector("span").textContent = text;
   if(edge==="bottom"){ say.style.left = `${Math.round(Math.min(at, W-300))}px`; }
