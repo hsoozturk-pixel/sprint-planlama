@@ -27,7 +27,7 @@
 
 /* ---- 2. Ekran paylaşımı ölçeği ----
    DS token'larını gövde düzeyinde büyütür; tüm komponentler orantılı büyür.
-   "Büyüt" düğmesi html[data-scale="xl"] ile bir kademe daha büyütür. */
+   */
 body {
   --fs-2xs: 12px; --fs-10-5: 12.5px; --fs-xs: 13px; --fs-table-head: 13.5px;
   --fs-sm: 14px; --fs-12-5: 14.5px; --fs-13: 15px; --fs-13-5: 15.5px;
@@ -35,7 +35,6 @@ body {
   --fs-18: 22px; --fs-xl: 24px; --fs-26: 30px; --fs-2xl: 36px; --fs-3xl: 58px;
   --control-h-lg: 52px;
 }
-html[data-scale="xl"] .app { zoom: 1.18; }
 
 /* ---- 3. Ortam ışıkları (cam kırılmasını canlandırır) ---- */
 .aurora { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
@@ -175,36 +174,6 @@ html[data-scale="xl"] .app { zoom: 1.18; }
 .hist { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-5); }
 .hist .card + .card { margin-top: 0; }
 
-/* ---- 11. Toplantı modu (tam ekran odak) ---- */
-.meet { position: fixed; inset: 0; z-index: 45; display: none; flex-direction: column; background: rgba(14,14,17,.86); -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); padding: var(--space-7) var(--space-9); }
-.meet.on { display: flex; animation: riseIn var(--dur-slow) var(--ease-smooth) both; }
-.meet-top { display: flex; align-items: center; gap: var(--space-6); }
-.meet-top .progress { flex: 1; height: 14px; }
-.meet-top .progress > i { transition: width .8s var(--ease-smooth), background var(--dur); }
-.meet-cap { font-family: var(--mono); font-size: var(--fs-xl); white-space: nowrap; }
-.meet-cap b { color: var(--accent); font-size: var(--fs-2xl); }
-.meet-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 1280px; width: 100%; margin: 0 auto; }
-.meet-item.slide { animation: meetIn var(--dur-slow) var(--ease-smooth) both; }
-@keyframes meetIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-.meet-item.slide.back { animation-name: meetBack; }
-@keyframes meetBack { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
-.meet-title { font-size: var(--fs-5xl); font-weight: 720; letter-spacing: -.03em; line-height: 1.04; margin: var(--space-3) 0 var(--space-5); }
-.meet-meta { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; font-size: var(--fs-xl); color: var(--ink-soft); }
-.meet-meta .badge { font-size: var(--fs-sm); padding: var(--space-1) var(--space-2-5); }
-.meet-sizes { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3-5); margin-top: var(--space-8); }
-.msz { position: relative; border-radius: var(--radius-xl); border: 2px solid var(--line); background: var(--surface); padding: var(--space-5) var(--space-3); text-align: center; color: var(--ink); transition: transform var(--dur) var(--ease-smooth), border-color var(--dur-fast), background var(--dur-fast); }
-.msz:hover { border-color: var(--c); transform: translateY(-4px); }
-.msz b { display: block; font-family: var(--mono); font-size: var(--fs-2xl); font-weight: 700; color: var(--c); }
-.msz span { display: block; font-size: var(--fs-base); color: var(--ink-soft); margin-top: var(--space-1); }
-.msz .kbd { position: absolute; top: var(--space-2); right: var(--space-2); }
-.msz.on { background: var(--accent); border-color: var(--accent); transform: translateY(-6px) scale(1.04); box-shadow: 0 16px 40px color-mix(in srgb, var(--accent) 30%, transparent); }
-.msz.on b, .msz.on span { color: var(--accent-ink); }
-.msz.hint { border-style: dashed; border-color: var(--ink-faint); }
-.meet-foot { display: flex; align-items: center; gap: var(--space-3); justify-content: center; margin-top: var(--space-8); flex-wrap: wrap; }
-.meet-foot .btn-lg { font-size: var(--fs-lg); min-height: 60px; padding: 0 var(--space-6); }
-.meet-done { text-align: center; }
-.meet-done .meet-title { font-size: var(--fs-4xl); }
-
 /* ---- 12. Konfeti ---- */
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 
@@ -213,7 +182,7 @@ html[data-scale="xl"] .app { zoom: 1.18; }
   .bignums { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aurora i, .kitem.enter, .rise, .bignum.alert, .meet.on, .meet-item.slide { animation: none; }
+  .aurora i, .kitem.enter, .rise, .bignum.alert { animation: none; }
 }
 
 /* ---- 13. Görüntüleme modu (ekip) / düzenleme modu (sahip) ---- */
@@ -270,3 +239,13 @@ body.locked .app { visibility: hidden; }
 body.capbar-on .tabs { top: var(--capbar-h); }
 .kcol-sub .btn { white-space: nowrap; flex: none; }
 .tabs.stuck { padding: 0 var(--space-2); }
+.effort-tag .lock { width: 13px; height: 13px; color: var(--ink-faint); }
+
+/* ---- 18. Üst bar tek satır ---- */
+.topbar { flex-wrap: nowrap; }
+.brand { min-width: 0; }
+.brand b { white-space: nowrap; }
+.brand-meta { display: flex; align-items: center; gap: var(--space-2-5); margin-top: var(--space-1); flex-wrap: wrap; }
+.brand-meta .slug { margin-top: 0; white-space: nowrap; }
+.topbar-acts { flex: none; }
+@media (max-width: 1100px) { .topbar { flex-wrap: wrap; } }

@@ -33,21 +33,15 @@
       <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="5" height="16" rx="2" fill="var(--accent)"/><rect x="9.5" y="4" width="5" height="11" rx="2" fill="var(--info)"/><rect x="16" y="4" width="5" height="7" rx="2" fill="var(--size-xxl)"/></svg></span>
       <div>
         <b>Design Sprint Planlama</b>
-        <div class="slug" id="weekLabel">HAFTA —</div>
+        <div class="brand-meta"><span class="slug" id="weekLabel">HAFTA —</span>
+          <span class="conn-status" id="capStatus"><span class="dot"></span><span>—</span></span>
+          <span class="conn-status" id="modeStatus"><span class="dot"></span><span>—</span></span>
+          <span class="conn-status" id="sheetStatus"><span class="dot"></span><span>Sheet yükleniyor</span></span></div>
       </div>
-      <span class="conn-status" id="capStatus"><span class="dot"></span><span>—</span></span>
     </div>
     <div class="topbar-acts">
-      <span class="conn-status" id="modeStatus"><span class="dot"></span><span>—</span></span>
-      <span class="conn-status" id="sheetStatus"><span class="dot"></span><span>Sheet yükleniyor</span></span>
       <button class="btn" id="syncBtn" data-tip="Google Sheet'ten yeniden çek">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Yenile
-      </button>
-      <button class="btn" id="scaleBtn" data-tip="Ekran paylaşımı için büyüt">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>Büyüt
-      </button>
-      <button class="btn btn-lg owner-only" id="meetBtn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Toplantı modu <span class="kbd">T</span>
       </button>
       <button class="btn btn-primary btn-lg owner-only" id="closeBtn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sprinti Kapat
@@ -73,7 +67,7 @@
         <div class="section-highlight-eyebrow" id="nsEyebrow">SIRADAKİ ADIM</div>
         <div class="section-highlight-title" id="nsTitle">—</div>
       </div>
-      <button class="btn btn-lg owner-only" id="nsBtn">Toplantı modunu başlat</button>
+      <button class="btn btn-lg owner-only" id="nsBtn">Eforları seç</button>
     </div>
 
     <div class="top-grid">
@@ -203,16 +197,6 @@
   <div class="modal" style="max-width:900px" id="histBody"></div>
 </div>
 
-<!-- TOPLANTI MODU -->
-<div class="meet" id="meet">
-  <div class="meet-top">
-    <span class="pill active" id="mtPos">1 / 1</span>
-    <div class="progress"><i id="mtBar" style="width:0"></i></div>
-    <div class="meet-cap"><b id="mtPlan">0</b> / <span id="mtNet">0</span> SP · <span id="mtPct">%0</span></div>
-    <button class="btn btn-lg" id="mtClose">Kapat <span class="kbd">Esc</span></button>
-  </div>
-  <div class="meet-stage" id="mtStage"></div>
-</div>
 
 <div class="toast" id="toast"></div>
 <canvas id="confetti"></canvas>
@@ -283,7 +267,7 @@ async function sync(){
   try{
     const [b,p] = await Promise.all([tab("Backlog"), tab("In Progress")]);
     const backlog = [];
-    for(const o of b){ if(/-{8,}/.test(o._raw)) break; if(o["Project Name"]) backlog.push(toItem(o)); }
+    for(const o of b){ if(/-{8,}/.test(o._raw)) break; if(o["Project Name"]){ const it=toItem(o); it.fixed=!!it.sheetSize; backlog.push(it); } }
     const prog = p.filter(o => /^in progress$/i.test(o["Project Status"]||"") && /^product design$/i.test(o["Resp. Team"]||"") && o["Project Name"]).map(toItem);
     D = {backlog, prog, loaded:true, syncedAt:new Date(), error:null};
     toast(`Sheet güncellendi · ${backlog.length} backlog, ${prog.length} devam eden iş`, "ok");
@@ -292,7 +276,8 @@ async function sync(){
 }
 
 /* ================= hesap ================= */
-const spOf = it => { const e=S.efforts[it.key]; return e && e.sp!=null ? e.sp : null; };
+const sizeOf = it => it.fixed ? it.sheetSize : S.efforts[it.key]?.size;
+const spOf = it => { if(it.fixed) return SIZE_SP[it.sheetSize]; const e=S.efforts[it.key]; return e && e.sp!=null ? e.sp : null; };
 function calc(){
   const added = D.backlog.filter(i=>S.added.includes(i.key)), backlog = D.backlog.filter(i=>!S.added.includes(i.key));
   const sprint = [...D.prog, ...added], base = S.designers*SP_PER_DESIGNER;
@@ -323,18 +308,21 @@ let tt; function toast(msg, kind=""){ const t=$("toast"); t.textContent=msg; t.c
 
 /* ================= çizim ================= */
 function sizePicker(it){
-  const cur = S.efforts[it.key]?.size, v = spOf(it);
+  const cur = sizeOf(it), v = spOf(it);
   return `<div class="sizes">${SIZES.map(s=>`<button class="szb ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-size="${s}" data-tip="${s} · ${fmt(SIZE_SP[s])} SP">${s}</button>`).join("")}
     <input class="input sp-in" type="number" step="0.1" min="0" value="${v??""}" placeholder="SP" data-sp></div>`;
 }
 function effortHtml(it, col){
-  const v = spOf(it), sz = S.efforts[it.key]?.size, wait = `<span class="conn-status warn"><span class="dot"></span>Efor bekliyor</span>`;
+  const v = spOf(it), sz = sizeOf(it), wait = `<span class="conn-status warn"><span class="dot"></span>Efor bekliyor</span>`;
+  const lock = `<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+  const tag = v==null ? "" : `<span class="effort-tag" style="--c:${sz?SIZE_VAR(sz):"var(--ink-soft)"}" ${it.fixed?`data-tip="Sheet'teki Project Size; değiştirilemez"`:""}><b>${sz||"SP"}</b>${fmt(v)} SP${it.fixed?lock:""}</span>`;
+  if(it.fixed) return tag;
   if(col==="bNew") return sizePicker(it) + (v==null ? wait : "");
-  if(col==="bProg") return v==null ? wait : `<span class="effort-tag" style="--c:${sz?SIZE_VAR(sz):"var(--ink-soft)"}"><b>${sz||"SP"}</b>${fmt(v)} SP</span>`;
-  return "";
+  if(col==="bProg") return v==null ? wait : tag;
+  return `<span class="conn-status warn"><span class="dot"></span>Sheet'te size yok</span>`;
 }
 function itemCard(it, col){
-  const v = spOf(it), sz = S.efforts[it.key]?.size;
+  const v = spOf(it), sz = sizeOf(it);
   const move = col==="bBacklog" ? `<button class="btn btn-sm btn-primary move" data-act="add">Sprinte al →</button>`
              : col==="bNew" ? `<button class="btn btn-sm move" data-act="remove">↩ Backlog</button>` : "";
   return `<article class="kitem ${seen[col].has(it.key)?"":"enter"} ${col==="bProg"?"locked":""}" style="--sz:${sz?SIZE_VAR(sz):"var(--line)"}" draggable="${canEdit && col!=="bProg"}" data-key="${esc(it.key)}" data-col="${col}">
@@ -364,7 +352,7 @@ function render(){
   $("nextStep").classList.toggle("done", D.loaded && c.need===0);
   $("nsEyebrow").textContent = c.need===0 && D.loaded ? "HAZIR" : "SIRADAKİ ADIM";
   $("nsTitle").innerHTML = !D.loaded ? "Sheet okunuyor…" : c.need ? `<b>${c.need} işin</b> eforu bekleniyor · backlog'da ${c.backlog.length} iş var` : `Tüm eforlar girildi · sprint <b>%${c.pct}</b> dolu`;
-  $("nsBtn").textContent = c.need ? "Toplantı modunu başlat" : "Sprinti kapat";
+  $("nsBtn").textContent = c.need ? "Eforları seç" : "Sprinti kapat";
   $("nsBtn").className = "btn btn-lg owner-only" + (c.need ? "" : " btn-primary");
   // kapasite
   $("dCount").textContent = S.designers;
@@ -394,7 +382,6 @@ function render(){
   $("cBacklog").textContent=c.backlog.length; $("cProg").textContent=D.prog.length; $("cNew").textContent=c.added.length;
   $("spBacklog").textContent=sum(c.backlog); $("spProg").textContent=sum(D.prog); $("spNew").textContent=sum(c.added);
   renderTeam(c); renderHist();
-  if($("meet").classList.contains("on")) renderMeetTop();
 }
 function rel(d){ const s=Math.floor((Date.now()-d)/1000); if(s<20) return "az önce"; const m=Math.floor(s/60); return m<1? s+" sn önce" : m<60? m+" dk önce" : Math.floor(m/60)+" sa önce"; }
 
@@ -410,7 +397,7 @@ function renderTeam(c){
       <div class="wl-bar">${l.map(x=>`<i style="width:${x.share/max*100}%;background:${col[x.it.key]}" data-tip="${esc(x.it.name)} · ${fmt(x.share)} SP"></i>`).join("")}<span class="wl-cap" style="left:${SP_PER_DESIGNER/max*100}%"></span></div>
       <div class="wl-num" style="color:${over?"var(--danger)":"var(--ink)"}">${fmt(t)} SP<small style="color:${over?"var(--danger)":"var(--ok)"}">${over?"+"+fmt(t-SP_PER_DESIGNER)+" fazla":fmt(SP_PER_DESIGNER-t)+" boş"}</small></div></div>`}).join("")
     : emptyRep("Sprintte iş yok","");
-  const cnt = {}; c.sprint.forEach(i=>{ const s=S.efforts[i.key]?.size || "—"; cnt[s]=(cnt[s]||0)+1; });
+  const cnt = {}; c.sprint.forEach(i=>{ const s=sizeOf(i) || "—"; cnt[s]=(cnt[s]||0)+1; });
   const keys = [...SIZES.filter(s=>cnt[s]), ...(cnt["—"]?["—"]:[])], all = c.sprint.length||1, R=94, L=2*Math.PI*R; let off=0;
   $("donut").innerHTML = `<circle cx="120" cy="120" r="${R}" fill="none" stroke="var(--line-soft)" stroke-width="28"/>` + keys.map(k=>{ const len=cnt[k]/all*L, s=`<circle cx="120" cy="120" r="${R}" fill="none" stroke="${k==="—"?"var(--ink-faint)":SIZE_VAR(k)}" stroke-width="28" stroke-dasharray="${Math.max(0,len-4)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 120 120)" stroke-linecap="round"/>`; off+=len; return s; }).join("")
     + `<text x="120" y="122" text-anchor="middle" font-size="56" font-weight="760" fill="var(--ink)">${c.sprint.length}</text><text x="120" y="152" text-anchor="middle" font-size="16" fill="var(--ink-soft)">iş</text>`;
@@ -481,7 +468,6 @@ $("q").addEventListener("input", e=>{ q=e.target.value.toLocaleLowerCase("tr").t
 $("dMinus").onclick = ()=>{ if(!canEdit) return; S.designers=Math.max(1,S.designers-1); save(); render(); };
 $("dPlus").onclick = ()=>{ if(!canEdit) return; S.designers=Math.min(30,S.designers+1); save(); render(); };
 $("syncBtn").onclick = sync;
-$("scaleBtn").onclick = ()=>{ const on = document.documentElement.dataset.scale==="xl"; document.documentElement.dataset.scale = on?"":"xl"; $("scaleBtn").classList.toggle("btn-primary", !on); };
 $("tabs").onclick = e=>{ const b=e.target.closest("button"); if(!b) return; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id==="p-"+b.dataset.p)); };
 
 // uygunluk modalı
@@ -510,17 +496,17 @@ function openClose(){
     .map(([k,n,u])=>`<div class="bignum"><div class="n sm">${n}<span class="u">${u}</span></div><div class="k">${k}</div></div>`).join("");
   const w=[]; if(c.need) w.push(`${c.need} işin eforu girilmedi; kapasite hesabına dahil değil.`);
   if(c.pct>100) w.push(`Kapasite %${c.pct-100} aşıldı.`); else if(c.pct>=90) w.push(`Kapasitenin %${c.pct}'i kullanılıyor.`);
-  if(c.sprint.some(i=>S.efforts[i.key]?.size==="XXL")) w.push("XXL iş var; bölünmesi önerilir.");
+  if(c.sprint.some(i=>sizeOf(i)==="XXL")) w.push("XXL iş var; bölünmesi önerilir.");
   $("mWarns").innerHTML = w.map(x=>`<div class="callout"><span class="nt">Uyarı</span>${x}</div>`).join("");
   $("closeModal").classList.add("on");
 }
 $("closeBtn").onclick = openClose;
-$("nsBtn").onclick = ()=> calc().need ? openMeet() : openClose();
+$("nsBtn").onclick = ()=> calc().need ? effortScreen() : openClose();
 $("mOk").onclick = async ()=>{
   if(!canEdit) return;
   const c=calc(), d=new Date(), p2=n=>String(n).padStart(2,"0");
   const date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`, time=`${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  const task=(i,origin)=>({work_id:i.id, project:i.name, product_owner:i.po, size:S.efforts[i.key]?.size||"", story_point:spOf(i)||0, origin, owners:i.owners});
+  const task=(i,origin)=>({work_id:i.id, project:i.name, product_owner:i.po, size:sizeOf(i)||"", story_point:spOf(i)||0, origin, owners:i.owners});
   const rec = {archive_id:`SPR-${date.replace(/-/g,"")}-${time.replace(":","")}-${Math.random().toString(36).slice(2,6).toUpperCase()}`,
     created_at:d.toISOString(), planning_date:date, planning_time:time, designer_count:S.designers, base_capacity:c.base, net_capacity:c.net,
     planned_sp:c.planned, remaining_sp:c.left, usage_percentage:c.pct, active_item_count:c.sprint.length, backlog_item_count:c.backlog.length,
@@ -534,64 +520,7 @@ $("mOk").onclick = async ()=>{
   toast(cloud ? "Sprint planlaması kaydedildi" : "Kaydedildi (yalnız bu tarayıcıda; bulut bağlı değil)", "ok");
 };
 
-/* ================= toplantı modu ================= */
-let mq=[], mi=0, mdir=1;
-function openMeet(){
-  if(!canEdit) return;
-  if(!D.loaded || D.error){ toast("Önce sheet verisi yüklenmeli.", "err"); return; }
-  const c = calc();
-  mq = [...D.prog.filter(i=>spOf(i)==null).map(i=>({it:i, src:"prog"})), ...c.added.filter(i=>spOf(i)==null).map(i=>({it:i, src:"new"})), ...c.backlog.map(i=>({it:i, src:"backlog"}))];
-  mi = 0; mdir = 1; $("meet").classList.add("on"); renderMeet();
-}
-function closeMeet(){ $("meet").classList.remove("on"); render(); }
-function renderMeetTop(){
-  const c = calc(); $("mtPlan").textContent = fmt(c.planned); $("mtNet").textContent = fmt(c.net); $("mtPct").textContent = "%"+c.pct;
-  const bar=$("mtBar"); bar.style.width = Math.min(100,c.pct)+"%"; bar.style.background = c.pct>100?"var(--danger)":c.pct>90?"var(--warn)":"var(--accent)";
-  $("mtPos").textContent = mq.length ? `${Math.min(mi+1,mq.length)} / ${mq.length}` : "0 / 0";
-}
-function renderMeet(){
-  renderMeetTop();
-  const st = $("mtStage");
-  if(mi>=mq.length){ const c=calc();
-    st.innerHTML = `<div class="meet-item slide meet-done"><div class="eyebrow accent">Liste bitti</div><div class="meet-title">Sprint %${c.pct} dolu · ${fmt(c.planned)} / ${fmt(c.net)} SP</div>
-      <div class="meet-foot"><button class="btn btn-lg" id="mBack">← Geri dön</button><button class="btn btn-lg" id="mExit">Panoya dön</button><button class="btn btn-primary btn-lg" id="mFinish">Sprinti kapat</button></div></div>`;
-    $("mBack").onclick=()=>{ mi=Math.max(0,mq.length-1); mdir=-1; renderMeet(); }; $("mExit").onclick=closeMeet; $("mFinish").onclick=()=>{ closeMeet(); openClose(); }; return; }
-  const {it, src} = mq[mi], cur = S.efforts[it.key]?.size, inSprint = src!=="backlog" || S.added.includes(it.key);
-  const srcLbl = {prog:"DEVAM EDEN · EFOR BEKLİYOR", new:"BU SPRİNTE EKLENEN", backlog:"BACKLOG"}[src];
-  st.innerHTML = `<div class="meet-item ${mdir?"slide":""} ${mdir<0?"back":""}">
-    <div class="eyebrow accent">${srcLbl}${it.id?` · ${esc(it.id)}`:""}</div>
-    <div class="meet-title">${esc(it.name)}</div>
-    <div class="meet-meta">${it.channels.map(chBadge).join("")}<span>PO · ${esc(it.po||"—")}</span><span class="av-stack" style="margin-left:0">${it.owners.map(avatar).join("")}</span>${it.sheetSize?`<span class="faint">Sheet'teki boyut: ${it.sheetSize}</span>`:""}</div>
-    <div class="meet-sizes">${SIZES.map((s,i)=>`<button class="msz ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-msz="${s}"><span class="kbd">${i+1}</span><b>${s}</b><span>${fmt(SIZE_SP[s])} SP</span></button>`).join("")}</div>
-    <div class="meet-foot">
-      <button class="btn btn-lg" id="mPrev" ${mi===0?"disabled":""}>← Önceki</button>
-      ${src==="backlog" ? (inSprint ? `<button class="btn btn-lg" id="mToggle">↩ Sprintten çıkar</button>` : `<button class="btn btn-primary btn-lg" id="mToggle">Sprinte al <span class="kbd">Enter</span></button>`) : `<button class="btn btn-primary btn-lg" id="mNext2">Onayla <span class="kbd">Enter</span></button>`}
-      <button class="btn btn-lg" id="mNext">${src==="backlog"&&!inSprint?"Atla":"Sonraki"} <span class="kbd">→</span></button>
-    </div></div>`;
-  st.querySelectorAll("[data-msz]").forEach(b=>b.onclick=()=>{ setSize(it.key, b.dataset.msz); mdir=0; renderMeet(); });
-  $("mPrev").onclick = ()=>meetStep(-1); $("mNext").onclick = ()=>meetStep(1);
-  if($("mToggle")) $("mToggle").onclick = meetEnter; if($("mNext2")) $("mNext2").onclick = meetEnter;
-}
-function meetStep(d){ mi=Math.max(0,Math.min(mq.length, mi+d)); mdir=d; renderMeet(); }
-function meetEnter(){
-  if(mi>=mq.length) return; const {it, src} = mq[mi];
-  if(src==="backlog"){ if(S.added.includes(it.key)) { S.added=S.added.filter(k=>k!==it.key); save(); mdir=0; renderMeet(); return; }
-    S.added.unshift(it.key); seen.bNew.delete(it.key); save(); toast(`“${it.name.slice(0,48)}” sprinte alındı`, "ok"); }
-  meetStep(1);
-}
-$("mtClose").onclick = closeMeet;
-$("meetBtn").onclick = openMeet;
-document.addEventListener("keydown", e=>{
-  if(e.target.matches?.("input,textarea") || document.body.classList.contains("locked")) return;
-  const meetOn = $("meet").classList.contains("on");
-  if(!meetOn){ if(e.key==="t"||e.key==="T") openMeet(); if(e.key==="Escape") document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); return; }
-  if(e.key==="Escape") return closeMeet();
-  if(e.key==="ArrowRight") return meetStep(1);
-  if(e.key==="ArrowLeft") return meetStep(-1);
-  if(e.key==="Enter") { e.preventDefault(); return meetEnter(); }
-  if(mi<mq.length){ const n=+e.key; if(n>=1&&n<=7){ setSize(mq[mi].it.key, SIZES[n-1]); mdir=0; renderMeet(); }
-    if(e.key==="0"||e.key==="Backspace"){ delete S.efforts[mq[mi].it.key]; save(); mdir=0; renderMeet(); } }
-});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); });
 
 /* ================= konfeti ================= */
 function confetti(){
@@ -712,9 +641,8 @@ function drawEffort(){
   $("gateCard").classList.add("wide");
   $("gateBody").innerHTML = `<div class="eyebrow accent">DEVAM EDEN İŞLER · ${D.prog.length} İŞ</div>
     <h1 class="title">Bu haftanın eforlarını seçin</h1>
-    <p class="sub" style="margin-top:var(--space-2)">Devam eden işler ekibin bu haftaki yükünü belirler. Her iş için bir boyut seçin; kapasite hesabı buna göre yapılır.</p>
-    <div class="eff-sum"><div class="progress"><i style="width:${pct}%;background:${c.pct>100?"var(--danger)":c.pct>90?"var(--warn)":"var(--accent)"}"></i></div><span class="mono"><b>${fmt(c.planned)}</b> / ${fmt(c.net)} SP · %${c.pct}</span></div>
-    <div class="eff-list">${D.prog.map(it=>{ const cur=S.efforts[it.key]?.size;
+    <p class="sub" style="margin-top:var(--space-2)">Devam eden işler ekibin bu haftaki yükünü belirler. Her iş için bir boyut seçin.</p>
+    <div class="eff-list">${D.prog.map(it=>{ const cur=sizeOf(it);
       return `<div class="eff-row ${cur?"done":""}"><div class="eff-info"><div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}<span class="mono">${esc(it.id||"")}</span></div>
         <h4>${esc(it.name)}</h4><div class="faint">${esc(it.po||"PO yok")}${it.owners.length?` · ${esc(it.owners.join(", "))}`:""}${it.sheetSize?` · sheet: ${it.sheetSize}`:""}</div></div>
         <div class="sizes">${SIZES.map(s=>`<button class="szb ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-ekey="${esc(it.key)}" data-esize="${s}" data-tip="${fmt(SIZE_SP[s])} SP">${s}</button>`).join("")}</div></div>`; }).join("")}</div>
