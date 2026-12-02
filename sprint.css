@@ -235,3 +235,38 @@ body:not(.viewer) .viewer-only { display: none !important; }
 .gate-card .title { font-size: var(--fs-2xl); }
 .gate-card .btn-block { justify-content: center; min-height: var(--control-h-lg); font-size: var(--fs-lg); }
 body.locked .app { visibility: hidden; }
+
+/* ---- 15. Efor etiketi (Devam Eden kartları) ---- */
+.effort-tag { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--mono); font-size: var(--fs-13); color: var(--ink-soft); padding: var(--space-1) var(--space-2-5) var(--space-1) var(--space-1); border-radius: var(--radius-sm); border: 1px solid var(--line); background-color: var(--bg); }
+.effort-tag b { color: var(--accent-ink); background: var(--c); border-radius: var(--radius-xs); padding: 2px var(--space-2); font-weight: 700; }
+.kcol-sub { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.kcol-sub .eyebrow { margin-bottom: 0; }
+
+/* ---- 16. Girişten sonra efor ekranı ---- */
+:root { --gate-w-wide: 1120px; --eff-size-w: 58px; }
+.gate-card.wide { max-width: var(--gate-w-wide); }
+.eff-sum { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-5); }
+.eff-sum .progress { flex: 1; height: 12px; }
+.eff-sum .mono { font-size: var(--fs-lg); white-space: nowrap; }
+.eff-sum b { color: var(--accent); }
+.eff-list { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-5); max-height: 52vh; overflow: auto; padding-right: var(--space-1); }
+.eff-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: var(--space-5); align-items: center; padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background-color: var(--surface); border: 1px solid var(--line); transition: border-color var(--dur); }
+.eff-row.done { border-color: var(--accent-line); }
+.eff-row h4 { font-size: var(--fs-lg); font-weight: 650; margin: var(--space-2) 0 var(--space-1); }
+.eff-row .faint { font-size: var(--fs-13); }
+.eff-row .szb { flex: none; width: var(--eff-size-w); height: var(--control-h-lg); font-size: var(--fs-base); }
+@media (max-width: 900px) { .eff-row { grid-template-columns: 1fr; } }
+
+/* ---- 17. Yapışkan doluluk çubuğu ---- */
+:root { --capbar-h: 58px; }
+.capbar { position: fixed; top: 0; left: 0; right: 0; z-index: 36; height: var(--capbar-h); background-color: var(--glass-bar-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); transform: translateY(-100%); transition: transform var(--dur) var(--ease-smooth); }
+.capbar.on { transform: none; box-shadow: 0 6px 20px rgba(0,0,0,.28); }
+.capbar-in { max-width: var(--container-wide); height: 100%; margin: 0 auto; padding: 0 var(--space-8); display: flex; align-items: center; gap: var(--space-5); }
+.capbar-in .eyebrow { margin: 0; white-space: nowrap; }
+.capbar-in .progress { flex: 1; height: 8px; }
+.capbar-in .progress > i { transition: width .8s var(--ease-smooth), background var(--dur); }
+.capbar-pct { font-size: var(--fs-xl); font-weight: 760; min-width: 64px; text-align: right; }
+.capbar-sp { font-size: var(--fs-base); color: var(--ink-soft); white-space: nowrap; }
+body.capbar-on .tabs { top: var(--capbar-h); }
+.kcol-sub .btn { white-space: nowrap; flex: none; }
+.tabs.stuck { padding: 0 var(--space-2); }

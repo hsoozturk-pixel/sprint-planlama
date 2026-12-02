@@ -17,6 +17,15 @@
 </svg>
 <div class="aurora"><i></i><i></i><i></i></div>
 
+<div class="capbar" id="capbar" aria-hidden="true">
+  <div class="capbar-in">
+    <span class="eyebrow">SPRİNT DOLULUĞU</span>
+    <div class="progress"><i id="cbBar" style="width:0"></i></div>
+    <b class="capbar-pct" id="cbPct">%0</b>
+    <span class="mono capbar-sp" id="cbSp">0 / 0 SP</span>
+    <span class="badge green" id="cbBadge">—</span>
+  </div>
+</div>
 <div class="app">
   <!-- ÜST BAR -->
   <div class="topbar rise">
@@ -107,7 +116,7 @@
       </div>
       <div class="card kcol rise" data-col="prog" style="--c:var(--info);animation-delay:.06s">
         <div class="kcol-head"><span class="dot"></span><h2>Devam Eden</h2><span class="tab-count" id="cProg">0</span><span class="sp" id="spProg">0 SP</span></div>
-        <div class="eyebrow">SHEET › IN PROGRESS · PRODUCT DESIGN</div>
+        <div class="kcol-sub"><div class="eyebrow">SHEET › IN PROGRESS · PRODUCT DESIGN</div><button class="btn btn-sm owner-only" id="editEff">Eforları düzenle</button></div>
         <div class="kcol-body" id="bProg"></div>
       </div>
       <div class="card kcol rise" data-col="new" style="--c:var(--accent);animation-delay:.12s">
@@ -167,7 +176,7 @@
 
 <!-- GİRİŞ KAPISI -->
 <div class="gate on" id="gate">
-  <div class="card gate-card">
+  <div class="card gate-card" id="gateCard">
     <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="5" height="16" rx="2" fill="var(--accent)"/><rect x="9.5" y="4" width="5" height="11" rx="2" fill="var(--info)"/><rect x="16" y="4" width="5" height="7" rx="2" fill="var(--size-xxl)"/></svg></span>
     <div class="eyebrow" style="margin-top:var(--space-5)">DESIGN SPRINT PLANLAMA</div>
     <div id="gateBody"><div class="center-load" style="min-height:120px"><span class="spinner"></span>Kontrol ediliyor…</div></div>
@@ -318,6 +327,12 @@ function sizePicker(it){
   return `<div class="sizes">${SIZES.map(s=>`<button class="szb ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-size="${s}" data-tip="${s} · ${fmt(SIZE_SP[s])} SP">${s}</button>`).join("")}
     <input class="input sp-in" type="number" step="0.1" min="0" value="${v??""}" placeholder="SP" data-sp></div>`;
 }
+function effortHtml(it, col){
+  const v = spOf(it), sz = S.efforts[it.key]?.size, wait = `<span class="conn-status warn"><span class="dot"></span>Efor bekliyor</span>`;
+  if(col==="bNew") return sizePicker(it) + (v==null ? wait : "");
+  if(col==="bProg") return v==null ? wait : `<span class="effort-tag" style="--c:${sz?SIZE_VAR(sz):"var(--ink-soft)"}"><b>${sz||"SP"}</b>${fmt(v)} SP</span>`;
+  return "";
+}
 function itemCard(it, col){
   const v = spOf(it), sz = S.efforts[it.key]?.size;
   const move = col==="bBacklog" ? `<button class="btn btn-sm btn-primary move" data-act="add">Sprinte al →</button>`
@@ -326,8 +341,7 @@ function itemCard(it, col){
     ${move}
     <div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}<span class="mono">${esc(it.id||"ID YOK")}</span></div>
     <h4>${esc(it.name)}</h4>
-    ${sizePicker(it)}
-    ${v==null?`<span class="conn-status warn"><span class="dot"></span>Efor bekliyor${it.sheetSize?` · sheet: ${it.sheetSize}`:""}</span>`:""}
+    ${effortHtml(it, col)}
     <div class="kitem-foot"><span class="po">${esc(it.po||"PO yok")}</span><span class="av-stack">${it.owners.map(avatar).join("") || `<span class="faint">Atanmadı</span>`}</span></div>
   </article>`;
 }
@@ -357,6 +371,10 @@ function render(){
   $("fBase").textContent = fmt(c.base)+" SP"; $("fDed").textContent = "− "+fmt(c.ded)+" SP"; $("fNet").textContent = fmt(c.net)+" SP";
   $("adjList").innerHTML = S.adjs.map((a,i)=>`<span class="chip on"><span class="chip-dot" style="background:var(--warn)"></span>${ADJ[a.type].e} ${up(a.type)} <span class="chip-n">${a.count}K · ${fmt(a.days)}G · −${fmt(a.count*a.days*ADJ_FACTOR)}</span>${canEdit?`<button class="x" data-rm="${i}" aria-label="Kaldır" style="background:none;border:0">✕</button>`:""}</span>`).join("")
     + (canEdit ? `<button class="chip add" id="adjOpen">+ UYGUNLUK EKLE</button>` : (S.adjs.length?"":`<span class="faint">Uygunluk düşümü yok</span>`));
+  // yapışkan doluluk çubuğu
+  $("cbBar").style.width = Math.min(100,c.pct)+"%"; $("cbBar").style.background = c.pct>100?"var(--danger)":c.pct>90?"var(--warn)":"var(--accent)";
+  $("cbPct").textContent = "%"+c.pct; $("cbSp").textContent = `${fmt(c.planned)} / ${fmt(c.net)} SP`;
+  $("cbBadge").className = "badge "+st.badge; $("cbBadge").textContent = up(st.t);
   // gösterge
   const g = $("gauge"); g.classList.toggle("warn", c.pct>90 && c.pct<=100); g.classList.toggle("crit", c.pct>100);
   $("gVal").style.strokeDashoffset = 392.7*(1-Math.min(c.pct,100)/100);
@@ -564,7 +582,7 @@ function meetEnter(){
 $("mtClose").onclick = closeMeet;
 $("meetBtn").onclick = openMeet;
 document.addEventListener("keydown", e=>{
-  if(e.target.matches?.("input,textarea")) return;
+  if(e.target.matches?.("input,textarea") || document.body.classList.contains("locked")) return;
   const meetOn = $("meet").classList.contains("on");
   if(!meetOn){ if(e.key==="t"||e.key==="T") openMeet(); if(e.key==="Escape") document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); return; }
   if(e.key==="Escape") return closeMeet();
@@ -584,6 +602,12 @@ function confetti(){
 }
 
 setInterval(()=>{ if(D.syncedAt && !D.error) $("sheetStatus").lastElementChild.textContent = `Sheet bağlı · ${rel(D.syncedAt)}`; }, 15000);
+/* ================= yapışkan çubuk ================= */
+new IntersectionObserver(([en])=>{
+  const on = !en.isIntersecting && en.boundingClientRect.top < 0;
+  $("capbar").classList.toggle("on", on); document.body.classList.toggle("capbar-on", on); $("tabs").classList.toggle("stuck", on);
+}, {threshold:0}).observe($("gauge"));
+
 /* ================= giriş / bulut ================= */
 let role = null, booted = false, SHEET_BAD = null;
 function applyMode(){
@@ -595,6 +619,7 @@ function applyMode(){
 function gate(view, email=""){
   const g=$("gate"), b=$("gateBody");
   g.classList.toggle("on", view!=="open"); document.body.classList.toggle("locked", view!=="open");
+  $("gateCard").classList.remove("wide");
   if(view==="open") return;
   if(view==="loading"){ b.innerHTML = `<div class="center-load" style="min-height:120px"><span class="spinner"></span>Kontrol ediliyor…</div>`; return; }
   if(view==="login"){
@@ -664,15 +689,44 @@ async function enter(){
   if(!role) return gate("denied", session.user.email);
   try{ await loadCloud(); }catch(e){ console.warn(e); }
   cloud = true; canEdit = role==="owner";
-  applyMode(); gate("open"); render();
-  if(!SHEET_ID){ D.loaded = true; D.error = SHEET_BAD ? "Sheet ID geçersiz" : "Sheet ID yok"; render();
+  applyMode(); render();
+  if(!SHEET_ID){ gate("open"); D.loaded = true; D.error = SHEET_BAD ? "Sheet ID geçersiz" : "Sheet ID yok"; render();
     toast(SHEET_BAD ? `app_config'teki sheet_id geçersiz: “${SHEET_BAD.slice(0,40)}”` : "Supabase app_config tablosunda sheet_id yok.", "err"); }
-  else sync();
+  else if(canEdit){
+    $("gateBody").innerHTML = `<div class="center-load" style="min-height:120px"><span class="spinner"></span>Sheet okunuyor…</div>`;
+    await sync();
+    if(D.prog.some(i=>spOf(i)==null)) effortScreen(); else gate("open");
+  }
+  else { gate("open"); sync(); }
   if(!booted){ booted = true; subscribe(); }
   if(canEdit) migrateLegacy();
 }
 sb.auth.onAuthStateChange((ev)=>{ if(ev==="SIGNED_IN" && !role) enter(); if(ev==="SIGNED_OUT"){ role=null; session=null; canEdit=false; cloud=false; gate("login"); } });
 $("logoutBtn").onclick = async ()=>{ await sb.auth.signOut(); };
+
+/* ---- devam eden işlerin efor ekranı (girişten sonra, sahip) ---- */
+function effortScreen(){ $("gate").classList.add("on"); document.body.classList.add("locked"); drawEffort(); }
+function drawEffort(){
+  const list = document.querySelector(".eff-list"), top = list ? list.scrollTop : 0;
+  const c = calc(), left = D.prog.filter(i=>spOf(i)==null).length, pct = Math.min(100, c.pct);
+  $("gateCard").classList.add("wide");
+  $("gateBody").innerHTML = `<div class="eyebrow accent">DEVAM EDEN İŞLER · ${D.prog.length} İŞ</div>
+    <h1 class="title">Bu haftanın eforlarını seçin</h1>
+    <p class="sub" style="margin-top:var(--space-2)">Devam eden işler ekibin bu haftaki yükünü belirler. Her iş için bir boyut seçin; kapasite hesabı buna göre yapılır.</p>
+    <div class="eff-sum"><div class="progress"><i style="width:${pct}%;background:${c.pct>100?"var(--danger)":c.pct>90?"var(--warn)":"var(--accent)"}"></i></div><span class="mono"><b>${fmt(c.planned)}</b> / ${fmt(c.net)} SP · %${c.pct}</span></div>
+    <div class="eff-list">${D.prog.map(it=>{ const cur=S.efforts[it.key]?.size;
+      return `<div class="eff-row ${cur?"done":""}"><div class="eff-info"><div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}<span class="mono">${esc(it.id||"")}</span></div>
+        <h4>${esc(it.name)}</h4><div class="faint">${esc(it.po||"PO yok")}${it.owners.length?` · ${esc(it.owners.join(", "))}`:""}${it.sheetSize?` · sheet: ${it.sheetSize}`:""}</div></div>
+        <div class="sizes">${SIZES.map(s=>`<button class="szb ${cur===s?"on":""} ${!cur&&it.sheetSize===s?"hint":""}" style="--c:${SIZE_VAR(s)}" data-ekey="${esc(it.key)}" data-esize="${s}" data-tip="${fmt(SIZE_SP[s])} SP">${s}</button>`).join("")}</div></div>`; }).join("")}</div>
+    <div class="modal-acts"><button class="btn btn-primary btn-lg btn-fixed" id="effGo" ${left?"disabled":""}>${left?`${left} iş kaldı`:"Devam et →"}</button></div>`;
+  const nl = document.querySelector(".eff-list"); if(nl) nl.scrollTop = top;
+}
+$("gateBody").addEventListener("click", e=>{
+  const b = e.target.closest("[data-esize]");
+  if(b){ setSize(b.dataset.ekey, b.dataset.esize); drawEffort(); render(); return; }
+  if(e.target.closest("#effGo")){ gate("open"); render(); }
+});
+$("editEff").onclick = ()=>{ if(canEdit && D.prog.length) effortScreen(); };
 
 /* ---- erişim listesi (yalnız sahip) ---- */
 async function loadTeam(){
