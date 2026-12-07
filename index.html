@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072008">
-<link rel="stylesheet" href="sprint.css?v=202612072008">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072012">
+<link rel="stylesheet" href="sprint.css?v=202612072012">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -106,7 +106,15 @@
       <div class="bignum rise" style="--kpi:var(--ok)"><div class="n"><span id="kNet" data-n="0">0</span><span class="u">SP</span></div><div class="k">Net kapasite</div><div class="s">Bu hafta kullanılabilir</div></div>
       <div class="bignum rise" style="--kpi:var(--accent);animation-delay:.05s"><div class="n"><span id="kPlan" data-n="0">0</span><span class="u">SP</span></div><div class="k">Planlanan</div><div class="s">Devam eden + yeni eklenen</div></div>
       <div class="bignum rise" id="kLeftBox" style="--kpi:var(--info);animation-delay:.1s"><div class="n"><span id="kLeft" data-n="0">0</span><span class="u">SP</span></div><div class="k" id="kLeftK">Kalan</div><div class="s">Planlanabilir kapasite</div></div>
-      <div class="bignum rise" id="kNeedBox" style="--kpi:var(--warn);animation-delay:.15s"><div class="n"><span id="kNeed" data-n="0">0</span><span class="u">iş</span></div><div class="k">Efor bekleyen</div><div class="s">Toplantıda belirlenecek</div></div>
+      <div class="bignum rise prog-sum" id="progBox" style="--kpi:var(--size-xxl);animation-delay:.15s">
+        <div class="n"><span id="kProg" data-n="0">0</span><span class="u">iş</span></div>
+        <div class="k">Devam eden işler</div>
+        <div class="s" id="kProgS">—</div>
+        <div class="prog-acts">
+          <button class="btn btn-sm" id="progSheet" data-tip="Sheet'in In Progress sekmesini açar">Detay ↗</button>
+          <button class="btn btn-sm owner-only" id="editEff">Eforları düzenle</button>
+        </div>
+      </div>
     </div>
 
     <div class="board">
@@ -115,11 +123,6 @@
         <div class="eyebrow">SHEET › BACKLOG</div>
         <input class="input input-lg search" id="q" placeholder="İş, PO veya ID ara…">
         <div class="kcol-body" id="bBacklog"></div>
-      </div>
-      <div class="card kcol rise" data-col="prog" style="--c:var(--info);animation-delay:.06s">
-        <div class="kcol-head"><span class="dot"></span><h2>Devam Eden</h2><span class="tab-count" id="cProg">0</span><span class="sp" id="spProg">0 SP</span></div>
-        <div class="kcol-sub"><div class="eyebrow">SHEET › IN PROGRESS · PRODUCT DESIGN</div><button class="btn btn-sm owner-only" id="editEff">Eforları düzenle</button></div>
-        <div class="kcol-body" id="bProg"></div>
       </div>
       <div class="card kcol rise" data-col="new" style="--c:var(--accent);animation-delay:.12s">
         <div class="kcol-head"><span class="dot"></span><h2>Bu Sprinte Eklenen</h2><span class="tab-count" id="cNew">0</span><span class="sp" id="spNew">0 SP</span></div>
@@ -394,18 +397,18 @@ function render(){
   countUp($("gPct"), c.pct, false); $("gSub").textContent = `${fmt(c.planned)} / ${fmt(c.net)} SP`;
   $("gBadge").className = "badge "+st.badge; $("gBadge").textContent = up(st.t);
   // KPI
-  countUp($("kNet"), c.net); countUp($("kPlan"), c.planned); countUp($("kLeft"), Math.abs(c.left)); countUp($("kNeed"), c.need, false);
+  countUp($("kNet"), c.net); countUp($("kPlan"), c.planned); countUp($("kLeft"), Math.abs(c.left)); countUp($("kProg"), D.prog.length, false);
   $("kLeftK").textContent = c.left<0 ? "Aşım" : "Kalan";
   $("kLeftBox").style.setProperty("--kpi", c.left<0 ? "var(--danger)" : "var(--info)");
-  $("kNeedBox").classList.toggle("alert", c.need>0);
+  { const sp = D.prog.reduce((t,i)=>t+(spOf(i)||0),0), ppl = new Set(D.prog.flatMap(i=>i.owners)).size;
+    $("kProgS").textContent = D.loaded ? `${fmt(sp)} SP · ${ppl} tasarımcı` : "Sheet okunuyor…"; }
   // pano
   const fb = c.backlog.filter(i => !q || (i.name+i.po+i.id).toLocaleLowerCase("tr").includes(q));
   fillCol("bBacklog", fb, emptyRep(q?"Eşleşen iş yok":"Backlog boş", q?"Aramayı değiştirin":"Tüm işler sprintte"));
-  fillCol("bProg", D.prog, emptyRep("Devam eden iş yok", "Sheet'te In Progress durumunda iş bulunamadı"));
   fillCol("bNew", c.added, emptyRep(canEdit?"Backlog'dan sürükleyin":"Henüz eklenen iş yok", canEdit?"ya da karttaki “Sprinte al” düğmesine basın":"Toplantıda seçilen işler burada görünecek"));
   const sum = l => fmt(l.reduce((s,i)=>s+(spOf(i)||0),0))+" SP";
-  $("cBacklog").textContent=c.backlog.length; $("cProg").textContent=D.prog.length; $("cNew").textContent=c.added.length;
-  $("spBacklog").textContent=sum(c.backlog); $("spProg").textContent=sum(D.prog); $("spNew").textContent=sum(c.added);
+  $("cBacklog").textContent=c.backlog.length; $("cNew").textContent=c.added.length;
+  $("spBacklog").textContent=sum(c.backlog); $("spNew").textContent=sum(c.added);
   renderTeam(c); renderHist();
 }
 function rel(d){ const s=Math.floor((Date.now()-d)/1000); if(s<20) return "az önce"; const m=Math.floor(s/60); return m<1? s+" sn önce" : m<60? m+" dk önce" : Math.floor(m/60)+" sa önce"; }
@@ -553,7 +556,6 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.querySel
 /* ================= isimli imleçler ================= */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PICK = ["Bende!", "Bunu ben alırım", "Kaptım!", "Hadi bakalım", "Sprinte!", "Taşıyorum…"];
-const IDLE = ["Hmm…", "Bu ne zaman?", "XL mi bu?", "Figma'yı açıyorum", "Buna bakarım", "👀", "Kahve?", "Bunu kim aldı?"];
 const pickOne = a => a[Math.random()*a.length|0];
 const sleep = ms => new Promise(r=>setTimeout(r, ms));
 const teamNames = () => [...new Set([...D.prog, ...D.backlog].flatMap(i=>i.owners))];
@@ -595,24 +597,6 @@ async function carry(it, from){
   await sleep(500); curs.forEach(leave);
 }
 
-// boştayken ara ara bir imleç kartların üstünde gezinir
-async function wander(){
-  if(REDUCED || document.hidden || document.body.classList.contains("locked") || !$("p-board").classList.contains("on")) return;
-  if($("cursors").childElementCount > 1 || document.querySelector(".modal-bg.on")) return;
-  const cards = [...document.querySelectorAll(".kitem")].filter(c=>{ const r=c.getBoundingClientRect(); return r.top>80 && r.bottom<innerHeight-20; });
-  if(!cards.length) return;
-  const card = pickOne(cards), it = [...D.prog, ...D.backlog].find(i=>i.key===card.dataset.key);
-  const name = pickOne(it?.owners?.length ? it.owners : teamNames()); if(!name) return;
-  const c = makeCursor(name), [x,y] = fromEdge(); moveEl(c, x, y, 0); await sleep(30);
-  const r = card.getBoundingClientRect();
-  moveEl(c, r.left + r.width*(.3+Math.random()*.4), r.top + r.height*(.3+Math.random()*.3), 1300);
-  await sleep(1400);
-  card.classList.add("peek");
-  if(Math.random() < .6) await talk(c, pickOne(IDLE), 1500); else await sleep(900);
-  card.classList.remove("peek");
-  leave(c);
-}
-setInterval(wander, 7000);
 
 /* ================= konfeti ================= */
 function confetti(){
@@ -754,6 +738,9 @@ $("gateBody").addEventListener("click", e=>{
   if(e.target.closest("#effGo")){ gate("open"); render(); }
 });
 $("editEff").onclick = ()=>{ if(canEdit && D.prog.length) effortScreen(); };
+const IN_PROGRESS_GID = "1570960770";
+$("progSheet").onclick = ()=>{ if(!SHEET_ID) return toast("Sheet adresi henüz yüklenmedi", "err");
+  window.open(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=${IN_PROGRESS_GID}`, "_blank", "noopener"); };
 
 /* ---- erişim listesi (yalnız sahip) ---- */
 async function loadTeam(){
