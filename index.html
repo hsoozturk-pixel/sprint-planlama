@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072012">
-<link rel="stylesheet" href="sprint.css?v=202612072012">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072018">
+<link rel="stylesheet" href="sprint.css?v=202612072018">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -454,9 +454,10 @@ function openHist(i){
     ${adj.length?`<div class="chips" style="margin:0 0 var(--space-4)">${adj.map(a=>`<span class="chip on">${esc(up(a.type||""))} <span class="chip-n">${num(a.count)}K · ${fmt(num(a.days))}G</span></span>`).join("")}</div>`:""}
     <table class="table"><thead><tr><th>ID</th><th>İş</th><th>PO</th><th class="num">Boyut</th><th class="num">SP</th></tr></thead><tbody>${rows(h.existing_sprint_items,"existing")}${rows(h.newly_planned_items,"new")}</tbody></table>
     ${h.planning_note?`<div class="callout" style="margin-top:var(--space-4)"><span class="nt">Not</span>${esc(h.planning_note)}</div>`:""}
-    <div class="modal-acts"><button class="btn btn-lg" data-close>Kapat</button></div>`;
+    <div class="modal-acts"><button class="btn btn-lg" data-dl="${i}">PNG indir</button><button class="btn btn-lg" data-close>Kapat</button></div>`;
   $("histModal").classList.add("on");
 }
+$("histBody").addEventListener("click", e=>{ const b=e.target.closest("[data-dl]"); if(b) downloadSummary(H[+b.dataset.dl]).catch(err=>{ console.warn(err); toast("Özet görseli oluşturulamadı", "err"); }); });
 $("hist").addEventListener("click", e=>{ const c=e.target.closest("[data-h]"); if(c) openHist(+c.dataset.h); });
 
 /* ================= etkileşim ================= */
@@ -546,12 +547,99 @@ $("mOk").onclick = async ()=>{
   $("mOk").disabled = true;
   if(cloud){ const {error} = await sb.from("sprint_history").insert({archive_id:rec.archive_id, created_at:rec.created_at, data:rec}); if(error){ $("mOk").disabled=false; return denied(error); } }
   H.unshift(rec);
+  downloadSummary(rec).catch(e=>{ console.warn(e); toast("Özet görseli oluşturulamadı", "err"); });
   S = Object.assign(EMPTY(), {designers:S.designers});
   $("mNote").value=""; $("mOk").disabled=false; save(); $("closeModal").classList.remove("on"); render(); confetti();
   toast(cloud ? "Sprint planlaması kaydedildi" : "Kaydedildi (yalnız bu tarayıcıda; bulut bağlı değil)", "ok");
 };
 
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); });
+
+/* ================= sprint özeti PNG ================= */
+// Kapatılan sprintin özetini canvas'a çizer ve PNG olarak indirir (tarayıcının indirme klasörüne).
+async function downloadSummary(rec){
+  const css = getComputedStyle(document.documentElement), T = v => css.getPropertyValue(v).trim();
+  const col = {bg:T("--bg"), surf:T("--surface"), surf2:T("--surface-2"), line:T("--line"), ink:T("--ink"), soft:T("--ink-soft"), faint:T("--ink-faint"),
+               accent:T("--accent"), info:T("--info"), ok:T("--ok"), warn:T("--warn"), danger:T("--danger"), purple:T("--size-xxl")};
+  const sizeCol = sz => T(`--size-${(sz||"").toLowerCase()}`) || col.soft;
+  const sans = getComputedStyle(document.body).fontFamily, mono = T("--mono") || "monospace";
+  const W = 1600, P = 64, GAP = 24, ROW = 54;
+  const prog = rec.existing_sprint_items || [], added = rec.newly_planned_items || [];
+  const rows = Math.max(prog.length, added.length, 1);
+  const adj = rec.availability_adjustments || [];
+  const H = 230 + 190 + 110 + 22 + rows*ROW + 30 + (adj.length ? 70 : 0) + (rec.planning_note ? 110 : 0) + 40;
+  const dpr = 2, cv = document.createElement("canvas"); cv.width = W*dpr; cv.height = H*dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const rr = (x,y,w,h,r,fill,stroke) => { g.beginPath(); g.roundRect(x,y,w,h,r); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=1; g.stroke(); } };
+  const text = (t,x,y,{size=20,weight=500,color=col.ink,font=sans,align="left",max}={}) => {
+    g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = "alphabetic";
+    let s2 = String(t); if(max){ while(g.measureText(s2).width > max && s2.length > 1) s2 = s2.slice(0,-2)+"…"; } g.fillText(s2, x, y); return g.measureText(s2).width; };
+  const pct = Number(rec.usage_percentage)||0, fillC = pct>100 ? col.danger : pct>90 ? col.warn : col.accent;
+  const d = new Date(rec.created_at), dateTxt = d.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric",weekday:"long"});
+
+  // zemin + başlık
+  g.fillStyle = col.bg; g.fillRect(0,0,W,H);
+  const glow = g.createRadialGradient(W*.85, 0, 0, W*.85, 0, 700); glow.addColorStop(0, "rgba(229,255,85,.10)"); glow.addColorStop(1, "rgba(229,255,85,0)");
+  g.fillStyle = glow; g.fillRect(0,0,W,H);
+  text("DESIGN SPRINT PLANLAMA", P, P+20, {size:15, weight:600, color:col.faint, font:mono});
+  text("Sprint özeti", P, P+82, {size:56, weight:760});
+  text(dateTxt.toLocaleUpperCase("tr") + (rec.planning_time ? ` · ${rec.planning_time}` : ""), P, P+124, {size:18, weight:500, color:col.soft, font:mono});
+  const st = pct<=70 ? ["SAĞLIKLI", col.ok] : pct<=90 ? ["DENGELİ", col.info] : pct<=100 ? ["DİKKAT", col.warn] : ["KAPASİTE AŞILDI", col.danger];
+  g.font = `700 16px ${mono}`; const bw = g.measureText(st[0]).width + 36;
+  rr(W-P-bw, P+52, bw, 40, 20, null, st[1]); text(st[0], W-P-bw/2, P+78, {size:16, weight:700, color:st[1], font:mono, align:"center"});
+
+  // KPI kutuları
+  let y = 230; const kw = (W - 2*P - 3*GAP)/4;
+  [["NET KAPASİTE", fmt(rec.net_capacity), "SP", col.ok], ["PLANLANAN", fmt(rec.planned_sp), "SP", col.accent],
+   ["DOLULUK", "%"+pct, "", fillC], ["TASARIMCI", String(rec.designer_count), "kişi", col.purple]].forEach(([k,n,u,c],i)=>{
+    const x = P + i*(kw+GAP);
+    rr(x, y, kw, 150, 16, col.surf, col.line); g.fillStyle = c; g.fillRect(x, y+16, 4, 118);
+    const w = text(n, x+28, y+82, {size:60, weight:760, color:c}); if(u) text(u, x+36+w, y+82, {size:24, weight:600, color:col.soft});
+    text(k, x+28, y+120, {size:14, weight:600, color:col.soft, font:mono});
+  });
+
+  // doluluk çubuğu
+  y += 190;
+  rr(P, y, W-2*P, 18, 9, col.line); rr(P, y, Math.max(18,(W-2*P)*Math.min(pct,100)/100), 18, 9, fillC);
+  text(`${fmt(rec.planned_sp)} / ${fmt(rec.net_capacity)} SP planlandı · ${fmt(Math.max(0,rec.remaining_sp))} SP boş`, P, y+52, {size:18, weight:500, color:col.soft});
+
+  // iş listeleri
+  y += 110; const cw = (W - 2*P - GAP)/2;
+  const list = (title, items, x, accent) => {
+    text(title.toLocaleUpperCase("tr"), x, y, {size:15, weight:700, color:accent, font:mono});
+    text(`${items.length} iş · ${fmt(items.reduce((t,i)=>t+(Number(i.story_point)||0),0))} SP`, x+cw, y, {size:15, weight:600, color:col.soft, font:mono, align:"right"});
+    if(!items.length) text("—", x, y+44, {size:20, color:col.faint});
+    items.forEach((it,i)=>{
+      const yy = y + 22 + i*ROW;
+      rr(x, yy, cw, ROW-8, 12, col.surf, col.line);
+      const sz = it.size || "SP", sc = sizeCol(it.size);
+      rr(x+12, yy+10, 54, 26, 7, sc); text(sz, x+39, yy+29, {size:14, weight:700, color:col.bg, font:mono, align:"center"});
+      text(it.project, x+80, yy+30, {size:19, weight:600, max: cw-80-90});
+      text(`${fmt(Number(it.story_point)||0)} SP`, x+cw-16, yy+30, {size:17, weight:600, color:col.soft, font:mono, align:"right"});
+    });
+  };
+  list("Devam eden işler", prog, P, col.info);
+  list("Bu sprinte eklenen", added, P+cw+GAP, col.accent);
+  y += 22 + rows*ROW + 30;
+
+  if(adj.length){
+    text("UYGUNLUK", P, y, {size:15, weight:700, color:col.warn, font:mono});
+    text(adj.map(a=>`${a.type} · ${a.count} kişi × ${fmt(a.days)} gün (−${fmt(a.count*a.days*ADJ_FACTOR)} SP)`).join("   ·   "), P+140, y, {size:18, color:col.soft, max: W-2*P-140});
+    y += 70;
+  }
+  if(rec.planning_note){
+    rr(P, y-30, W-2*P, 80, 14, col.surf2, col.line);
+    text("NOT", P+24, y+2, {size:14, weight:700, color:col.faint, font:mono});
+    text(rec.planning_note, P+24, y+32, {size:19, color:col.ink, max: W-2*P-48});
+    y += 110;
+  }
+  text(`Oluşturuldu: ${new Date().toLocaleString("tr-TR")}`, P, H-22, {size:14, color:col.faint, font:mono});
+
+  const blob = await new Promise(r=>cv.toBlob(r, "image/png"));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `sprint-ozeti-${rec.planning_date}.png`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast(`Özet indirildi: sprint-ozeti-${rec.planning_date}.png`, "ok");
+}
 
 /* ================= isimli imleçler ================= */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
