@@ -275,79 +275,26 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 .gauge-read .pct { font-size: var(--fs-5xl); line-height: 1; }
 .gauge-read .pct small { font-size: var(--fs-2xl); }
 
-/* ---- 22. Yumurta ekip: ekran kenarından elleriyle tutunup çıkar ---- */
-:root {
-  --egg-1: #E5FF55; --egg-2: #5aa9ff; --egg-3: #ff8fb8; --egg-4: #ffb13f; --egg-5: #5ad19a;
-  --egg-6: #c08bff; --egg-7: #ff6b5e; --egg-8: #4fd8d8; --egg-9: #f2e3c6; --egg-10: #9db4ff;
-  --peek-w: 54px; --peek-h: 71px; --peek-spring: cubic-bezier(.34,1.56,.64,1);
-  --egg-ink: #1b1b22; --egg-beak: #ff8a3d; --egg-blush: #e0567a;
-}
+/* ---- 21b. Gösterge kadranı ---- */
 .gauge-dial { position: relative; width: 100%; display: flex; justify-content: center; }
 .gauge-dial .gauge-read { bottom: var(--space-2); }
-.peek-layer { position: fixed; inset: 0; z-index: 35; pointer-events: none; overflow: hidden; }
-body.locked .peek-layer { display: none; }
 
-.peeker { position: absolute; width: var(--peek-w); height: var(--peek-h); }
-.peeker[data-edge="bottom"] { bottom: 0; margin-left: calc(var(--peek-w) / -2); }
-.peeker[data-edge="left"]   { left: calc(var(--peek-w) / -2); margin-top: calc(var(--peek-h) * -1); }
-.peeker[data-edge="right"]  { right: calc(var(--peek-w) / -2); margin-top: calc(var(--peek-h) * -1); }
-.peeker-rot { width: 100%; height: 100%; transform-origin: 50% 100%; }
-.peeker[data-edge="left"]  .peeker-rot { transform: rotate(90deg); }
-.peeker[data-edge="right"] .peeker-rot { transform: rotate(-90deg); }
-.peeker-egg { width: 100%; height: 100%; transform: translateY(105%); transition: transform .55s var(--peek-spring); }
-.peeker.out .peeker-egg { transform: translateY(30%); }
-.peeker svg { width: 100%; height: 100%; overflow: visible; }
+/* ---- 22. İsimli imleçler (playbook'taki ekip imleçleri) ---- */
+.cursors { position: fixed; inset: 0; z-index: 38; pointer-events: none; overflow: hidden; }
+.cur { position: absolute; left: 0; top: 0; z-index: 2; display: flex; align-items: flex-start; transition-property: transform, opacity; transition-timing-function: var(--ease-smooth); will-change: transform; }
+.cur svg { width: 26px; height: 26px; flex: none; fill: var(--cc); stroke: var(--bg); stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+.cur-name { margin: 18px 0 0 -6px; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-pill); background: var(--cc); color: var(--accent-ink); font-size: var(--fs-13); font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.cur-say { position: absolute; left: 30px; top: 50px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border-top-left-radius: var(--radius-xs); background-color: var(--surface-2); border: 1px solid var(--cc); color: var(--ink); font-size: var(--fs-base); font-weight: 600; white-space: nowrap; opacity: 0; transform: translateY(-4px) scale(.9); transform-origin: top left; transition: opacity var(--dur-fast), transform var(--dur) var(--ease-smooth); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+.cur.talk .cur-say { opacity: 1; transform: none; }
+.cur.bye { opacity: 0; transition-duration: 900ms, 600ms !important; }
 
-.egg-body { fill: var(--egg); }
-.egg-eye-w { fill: #fff; stroke: var(--egg-ink); stroke-width: 1; }
-.egg-eye-p { fill: var(--egg-ink); }
-.egg-eye-g { fill: #fff; }
-.egg-brow { fill: none; stroke: var(--egg-ink); stroke-width: 2; stroke-linecap: round; }
-.egg-arm path { fill: none; stroke: color-mix(in srgb, var(--egg) 65%, #fff); stroke-width: 2.4; stroke-linecap: round; }
-.egg-arm circle { fill: color-mix(in srgb, var(--egg) 65%, #fff); }
-.egg-beak { fill: var(--egg-beak); }
-.egg-mouth { fill: var(--egg-ink); stroke: var(--egg-ink); stroke-width: 1.8; stroke-linecap: round; fill-opacity: 0; }
-.peeker[data-mood="stressed"] .egg-mouth { fill-opacity: 1; }
-.egg-blush { fill: none; stroke: var(--egg-blush); stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
-.egg-sweat { fill: var(--info); opacity: 0; }
-.egg-arm { transform-box: view-box; transition: transform var(--dur) var(--ease-smooth); }
-.egg-arm--r { transform-origin: 56px 50px; }
-.peeker.wave .egg-arm--r { animation: eggWave .7s var(--ease-smooth) infinite; }
-@keyframes eggWave { 0%,100% { transform: rotate(-125deg); } 50% { transform: rotate(-155deg); } }
-.peeker[data-mood="happy"] .egg-blush { opacity: .9; }
-.peeker[data-mood="worried"] .egg-sweat { opacity: .9; }
-.peeker[data-mood="stressed"] .egg-sweat { opacity: 1; }
-.peeker[data-mood="stressed"] .egg-blush { opacity: 1; stroke: var(--danger); }
-.peeker[data-mood="stressed"].out .peeker-egg svg { animation: eggShake .5s linear infinite; }
-@keyframes eggShake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
-
-.peek-say {
-  position: absolute; max-width: 300px; padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg); background-color: var(--surface-2); border: 1px solid var(--egg);
-  color: var(--ink); font-size: var(--fs-base); font-weight: 600; line-height: 1.35;
-  box-shadow: 0 14px 32px rgba(0,0,0,.5); opacity: 0; transform: scale(.85);
-  transition: opacity var(--dur-fast), transform var(--dur) var(--peek-spring);
-}
-.peek-say b { display: block; margin-bottom: 2px; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--egg); }
-.peek-say.on { opacity: 1; transform: none; }
-.peek-say[data-edge="bottom"] { bottom: calc(var(--peek-h) * .72); margin-left: var(--space-5); transform-origin: 0 100%; border-bottom-left-radius: var(--radius-xs); }
-.peek-say[data-edge="left"]   { left: calc(var(--peek-h) * .78); transform-origin: 0 100%; border-bottom-left-radius: var(--radius-xs); }
-.peek-say[data-edge="right"]  { right: calc(var(--peek-h) * .78); transform-origin: 100% 100%; border-bottom-right-radius: var(--radius-xs); }
-@media (prefers-reduced-motion: reduce) { .peek-layer { display: none; } }
-
-/* ---- 23. Yumurta karakter aksesuarları (özgün) ---- */
-:root { --acc-dark: #23232c; --acc-red: #e5484d; --acc-gold: #f5c542; --acc-purple: #6d4bd8; --acc-teal: #1fa39a; --acc-blue: #3b6fd8; --acc-pink: #ff6fae; --acc-white: #fbfaf6; }
-.acc-dark { fill: var(--acc-dark); }
-.acc-dark-s { fill: none; stroke: var(--acc-dark); stroke-linecap: round; }
-.acc-hi { fill: rgba(255,255,255,.35); }
-.acc-red { fill: var(--acc-red); }
-.acc-gold { fill: var(--acc-gold); stroke: color-mix(in srgb, var(--acc-gold) 60%, #000); stroke-width: .8; }
-.acc-purple { fill: var(--acc-purple); }
-.acc-teal { fill: var(--acc-teal); }
-.acc-blue { fill: var(--acc-blue); }
-.acc-pink { fill: var(--acc-pink); }
-.acc-light { fill: var(--acc-white); }
-.acc-white { fill: var(--acc-white); stroke: #d9d6cc; stroke-width: .8; }
-.acc-line { fill: none; stroke: #d9d6cc; stroke-width: 1; }
-.acc-line-l { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.6; stroke-linecap: round; }
-.acc-glass { fill: rgba(255,255,255,.12); stroke: var(--acc-dark); stroke-width: 2.4; }
+.ghost-card { position: fixed; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-4-5); border-radius: var(--radius-lg); background-color: var(--surface-2); border: 1px solid var(--accent-line); color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.35); transition-property: transform, box-shadow, opacity; transition-duration: var(--dur); transition-timing-function: var(--ease-smooth); }
+.ghost-card .mono { font-size: var(--fs-sm); color: var(--ink-faint); }
+.ghost-card b { font-size: var(--fs-lg); font-weight: 650; line-height: 1.3; }
+.ghost-card.lift { transform: translateY(-10px) rotate(-3deg) scale(1.03); box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 0 0 2px var(--accent); }
+.ghost-card.drop { opacity: 0; }
+.kitem.incoming { visibility: hidden; }
+.kitem.landed { animation: landed .7s var(--ease-smooth); }
+@keyframes landed { 0% { box-shadow: 0 0 0 2px var(--accent), 0 0 40px color-mix(in srgb, var(--accent) 40%, transparent); transform: scale(1.03); } 100% { box-shadow: 0 8px 24px rgba(0,0,0,.35); transform: none; } }
+.kitem.peek { border-color: var(--line-hover); transform: translateY(-3px); }
+@media (prefers-reduced-motion: reduce) { .cursors { display: none; } }

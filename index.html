@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612022214">
-<link rel="stylesheet" href="sprint.css?v=202612022214">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072008">
+<link rel="stylesheet" href="sprint.css?v=202612072008">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -14,12 +14,6 @@
     <feGaussianBlur in="noise" stdDeviation="2" result="blurredNoise"/>
     <feDisplacementMap in="SourceGraphic" in2="blurredNoise" scale="42" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
-</svg>
-<svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
-  <defs>
-    <radialGradient id="eggShade" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
-    <radialGradient id="eggShine" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  </defs>
 </svg>
 <div class="aurora"><i></i><i></i><i></i></div>
 
@@ -218,7 +212,7 @@
 
 
 <div class="toast" id="toast"></div>
-<div class="peek-layer" id="peeks" aria-hidden="true"></div>
+<div class="cursors" id="cursors" aria-hidden="true"></div>
 <canvas id="confetti"></canvas>
 
 <script type="module">
@@ -412,7 +406,7 @@ function render(){
   const sum = l => fmt(l.reduce((s,i)=>s+(spOf(i)||0),0))+" SP";
   $("cBacklog").textContent=c.backlog.length; $("cProg").textContent=D.prog.length; $("cNew").textContent=c.added.length;
   $("spBacklog").textContent=sum(c.backlog); $("spProg").textContent=sum(D.prog); $("spNew").textContent=sum(c.added);
-  renderTeam(c); renderHist(); renderEggs(c);
+  renderTeam(c); renderHist();
 }
 function rel(d){ const s=Math.floor((Date.now()-d)/1000); if(s<20) return "az önce"; const m=Math.floor(s/60); return m<1? s+" sn önce" : m<60? m+" dk önce" : Math.floor(m/60)+" sa önce"; }
 
@@ -475,7 +469,7 @@ function moveTo(key, add){
   if(add && !S.added.includes(key)) S.added.unshift(key);
   if(!add) S.added = S.added.filter(k=>k!==key);
   seen[add?"bNew":"bBacklog"].delete(key); save(); render();
-  if(add){ const it=D.backlog.find(i=>i.key===key); toast(`“${(it?.name||"").slice(0,48)}” sprinte alındı`, "ok"); }
+  if(add){ const it=D.backlog.find(i=>i.key===key); toast(`“${(it?.name||"").slice(0,48)}” sprinte alındı`, "ok"); if(it) carry(it, from); }
 }
 document.addEventListener("click", e=>{
   const t = e.target;
@@ -556,175 +550,69 @@ $("mOk").onclick = async ()=>{
 
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.querySelectorAll(".modal-bg.on").forEach(m=>m.classList.remove("on")); });
 
-/* ================= yumurta ekip ================= */
+/* ================= isimli imleçler ================= */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PICK = ["Bende!", "Bunu ben alırım", "Kaptım!", "Hadi bakalım", "Sprinte!", "Taşıyorum…"];
+const IDLE = ["Hmm…", "Bu ne zaman?", "XL mi bu?", "Figma'yı açıyorum", "Buna bakarım", "👀", "Kahve?", "Bunu kim aldı?"];
 const pickOne = a => a[Math.random()*a.length|0];
 const sleep = ms => new Promise(r=>setTimeout(r, ms));
-const teamNames = () => [...new Set([...D.prog, ...D.backlog].flatMap(i=>i.owners))].sort((a,b)=>a.localeCompare(b,"tr"));
-const LEVEL = p => p<=50 ? "low" : p<=70 ? "mid" : p<=90 ? "high" : p<=100 ? "full" : "over";
-const EGG_COLORS = Array.from({length:10}, (_,i)=>`--egg-${i+1}`);
-const TALK = {   // [soru, cevap] çiftleri; doluluğa göre
-  low:  [["Bu hafta rahat gibi","Backlog'dan bir şey alalım o zaman"],["Daha çok yer var!","Ben bir iş daha alabilirim"],["Sessiz bir hafta","Fırtına öncesi sessizlik 😏"],["Kapasite bomboş","Biri XL bir iş getirsin"],["Bu hızla erken biteriz","Erken biten sprint diye bir şey var mı?"],["Hiç iş yok mu?","Var var, Figma'da bekliyor"],["Çok hafif bir sprint","Tüy gibiyiz 🪶"]],
-  mid:  [["Güzel gidiyor","Dengeli bir sprint 👌"],["Kapasite iyi","Böyle kalsın"],["Tam kıvamında","Haşlanmış gibi 🥚"],["Ne az ne çok","Altın oran bu"],["Ritmi yakaladık","Bozmayalım şimdi"],["Bu tempo iyi","Kahve molası da sığar"]],
-  high: [["Dolmaya başladı","Dikkatli seçelim"],["Biraz daha olur mu?","Küçük bir şey belki"],["Isınıyoruz","Kabuğum çatlamasın"],["Yavaş yavaş doluyor","XL alırsak biteriz"],["Hâlâ yer var ama az","S bir iş olur en fazla"],["Takvim sıkışıyor","Toplantıları azaltsak?"]],
-  full: [["Sınıra geldik!","Daha fazla almayalım 😅"],["Doldu sayılır","Yeter bence"],["Kapasite tamam","Kimse yeni iş açmasın"],["Tıka basa doluyuz","Bir XS bile sığmaz"],["Bu hafta kahve şart","Çift shot ☕☕"],["Plan tamam gibi","Sprinti kapatalım mı?"]],
-  over: [["Bu çok fazla!","Bir şey çıkaralım"],["Taşıyoruz!","Yardım! 🍳"],["Kabuğum çatlıyor","Omlet olacağız"],["Bu sprint sığmaz","Bir işi haftaya atalım"],["Kapasite aşıldı!","Tasarımcı sayısını kontrol edelim"],["Hafta sonu çalışmayız değil mi?","Değil 🙃"]]
-};
-const FUN = ["Figma yine dondu","Bu buton biraz daha sola mı?","Auto layout hayattır","Kim padding'i 13 yaptı?","Token'ı olmayan renk görürsem…","Kahve molası ne zaman?","Pixel perfect olmalı","Bir dakika, prototipi bağlıyorum","Hover state unutulmasın","Dark mode da lazım mı?","Bu ikonu ben çizdim","Grid 8'in katı olsun","Toplantı mı var yine?","Feedback geldi mi?","Mobilde de bakalım","Boş durumu kim tasarladı?","Component'i detach etmeyin lütfen","Lime çok yakıştı bence","Bugün hangi gün?","Ekran paylaşımı açık mı?","Bu kartın gölgesi ne güzel","Layer'ları adlandırdın mı?","Bir versiyon daha mı?","Handoff hazır","Copy'yi kim yazdı?","Kabuğumu yeni boyadım","Ben hep bu renkte miydim?","Yumurta mı tavuktan, tavuk mu yumurtadan?","Benden önce kim vardı burada?","Sağ alt köşe benim yerim"];
-const FUN_REPLY = ["Aynen","Kesinlikle 👍","Hmm…","Bence de","Ben bilmem 🤷","Haklısın","😂","Doğru söylüyor","Bunu konuşmuştuk","Sonra bakarız"];
-const SONGS = ["🎵 Sprint gelir, sprint gider, tasarım kalır 🎵","🎵 Bir piksel sola, bir piksel sağa 🎵","🎵 Lime lime parlıyor ekran 🎶","🎵 Figma'da gece yarısı 🎶","🎵 Token token üstüne, tasarım olur bütün 🎵","🎵 Kabuğumda bir ritim var 🎶","🎵 Padding'im on altı, kalbim seninle 🎵","🎵 Haftaya kalmasın bu iş, hadi bitir 🎶","🎵 Auto layout, auto layout, hayatım düzende 🎵","🎵 PO'ya gitti link, bekliyorum cevap 🎶","🎵 Bir sprint daha geçti, eforlar yerinde 🎵","🎵 Gece gündüz hover, focus, pressed 🎶","🎵 Sarı lime yeşil, sprintim neşeli 🎵","🎵 Kahve bitti, deadline yakın 🎶"];
-const SONG_REPLY = ["👏👏","🎶 la la la","Bis! Bis!","Sesin çok güzel 🥹","Bunu sen mi yazdın?","Eşlik ediyorum 🎶","Konser mi var?","Spotify'a yükle bunu"];
-let eggLevel = "", lastPlanned = null, peeking = false, lastPeeker = "";
-const recent = [];                       // son söylenenler tekrar edilmesin
-function fresh(list){ const ok = list.filter(x=>!recent.includes(x)); const v = pickOne(ok.length ? ok : list); recent.push(v); if(recent.length > 40) recent.shift(); return v; }
-const loads = () => { const per = {}; calc().sprint.forEach(it=>{ const os=it.owners; if(!os.length) return; const sh=(spOf(it)||0)/os.length; os.forEach(o=>per[o]=(per[o]||0)+sh); }); return per; };
-const moodOf = load => load<=SP_PER_DESIGNER*.6 ? "happy" : load<=SP_PER_DESIGNER*.9 ? "calm" : load<=SP_PER_DESIGNER ? "worried" : "stressed";
-const FACE = {   // kaş ve ağız, ruh haline göre
-  happy:    {brows:["M14 26q6-5 12-1","M34 25q6-4 12 1"], mouth:"M26 51q4 5 8 0"},
-  calm:     {brows:["M14 25h12","M34 25h12"],            mouth:"M27 52h6"},
-  worried:  {brows:["M14 27l12-4","M34 23l12 4"],        mouth:"M26 53q4-4 8 0"},
-  stressed: {brows:["M14 22l12 5","M34 27l12-5"],        mouth:"M26 54q4-6 8 0q-4 3-8 0z"}
-};
-const short = n => n.length > 34 ? n.slice(0,32).trim()+"…" : n;
+const teamNames = () => [...new Set([...D.prog, ...D.backlog].flatMap(i=>i.owners))];
+function makeCursor(name){
+  const el = document.createElement("div"); el.className = "cur";
+  el.style.setProperty("--cc", `var(${AV[hash(name)%AV.length]})`);
+  el.innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 2.5 20 10l-7.2 2.1L9.6 19.5z"/></svg><span class="cur-name"></span><span class="cur-say"></span>`;
+  el.querySelector(".cur-name").textContent = name.split(/\s+/)[0];
+  $("cursors").appendChild(el); return el;
+}
+function moveEl(el, x, y, ms){ el.style.transitionDuration = ms+"ms"; el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; }
+function fromEdge(){ const W=innerWidth, H=innerHeight, r=Math.random(); return r<.25?[-60, H*Math.random()] : r<.5?[W+60, H*Math.random()] : r<.75?[W*Math.random(), -60] : [W*Math.random(), H+60]; }
+async function talk(el, text, ms=1300){ el.querySelector(".cur-say").textContent = text; el.classList.add("talk"); await sleep(ms); el.classList.remove("talk"); }
+async function leave(el){ const [x,y]=fromEdge(); moveEl(el, x, y, 900); el.classList.add("bye"); await sleep(950); el.remove(); }
 
-// backlog ve devam eden işler hakkında yorumlar (kişiler değil işler eleştirilir)
-function critique(){
-  const c = calc(), out = [];
-  c.backlog.forEach(it=>{
-    const n = `“${short(it.name)}”`;
-    if(!it.id) out.push(`${n} işinin ID'si bile yok 🙄`);
-    if(it.sheetSize==="M") out.push(`${n} M mi? Bence L bu`, `${n} M görünüyor ama içi dolu`);
-    if(it.sheetSize==="L") out.push(`${n} L yazıyor, XL çıkmasın?`, `${n} dört günde biter mi?`);
-    if(["XL","XXL"].includes(it.sheetSize)) out.push(`${n} bölünmeli bence`, `${n} tek sprinte sığmaz`);
-    if(["XS","XXS","S"].includes(it.sheetSize)) out.push(`${n} kolay iş, ben alırım 🙋`, `${n} öğleden önce biter`);
-    if(it.channels.some(ch=>/all/i.test(ch))) out.push(`${n} All Channels… her yer yani 😬`);
-    if(it.channels.length >= 2) out.push(`${n} ${it.channels.length} kanal, kolay gelsin`);
-    if(/a\/b/i.test(it.name)) out.push(`${n} yine bir A/B testi 🧪`, `A/B testinin B'si ben olayım`);
-    if(/test/i.test(it.name)) out.push(`${n} test mi? Kullanıcıları çağıralım`);
-    if(/redesign/i.test(it.name)) out.push(`${n} redesign mı? Yine mi?`);
-    if(!it.owners.length) out.push(`${n} kimsesiz kalmış 🥺`, `${n} işine kimse atanmamış`);
-  });
-  if(c.backlog.length) out.push(`Backlog'da ${c.backlog.length} iş var, hangisini alıyoruz?`, `Backlog'a bakan var mı? 👀`);
-  else out.push("Backlog bomboş, şaşırdım");
-  c.sprint.filter(i=>sizeOf(i)==="XL" || sizeOf(i)==="XXL").forEach(it=>out.push(`“${short(it.name)}” ${sizeOf(it)}, kolay gelsin 💪`));
-  return out;
+async function carry(it, from){
+  if(REDUCED || !from || document.hidden) return;
+  const target = document.querySelector(`#bNew .kitem[data-key="${CSS.escape(it.key)}"]`);
+  if(target) target.classList.add("incoming");
+  const names = (it.owners.length ? it.owners : [pickOne(teamNames()) || "Ekip"]).slice(0,3);
+  const curs = names.map(n=>{ const c=makeCursor(n), [x,y]=fromEdge(); moveEl(c, x, y, 0); return c; });
+  const ghost = document.createElement("div"); ghost.className = "ghost-card";
+  ghost.innerHTML = `<span class="mono"></span><b></b>`;
+  ghost.querySelector(".mono").textContent = it.id || ""; ghost.querySelector("b").textContent = it.name;
+  Object.assign(ghost.style, {left:from.left+"px", top:from.top+"px", width:from.width+"px"});
+  $("cursors").appendChild(ghost);
+  await sleep(30);
+  curs.forEach((c,i)=>moveEl(c, from.left + from.width*(.25+.22*i), from.top + 18 + i*10, 750));
+  await sleep(800);
+  talk(curs[0], pickOne(PICK), 1500); ghost.classList.add("lift");
+  await sleep(380);
+  const to = (target || $("bNew")).getBoundingClientRect();
+  ghost.style.transitionDuration = "900ms";
+  ghost.style.transform = `translate(${Math.round(to.left-from.left)}px, ${Math.round(to.top-from.top)}px) rotate(-2deg)`;
+  curs.forEach((c,i)=>moveEl(c, to.left + from.width*(.25+.22*i), to.top + 18 + i*10, 900));
+  await sleep(950);
+  ghost.classList.add("drop"); if(target){ target.classList.remove("incoming"); target.classList.add("landed"); }
+  await sleep(320); ghost.remove();
+  await sleep(500); curs.forEach(leave);
 }
 
-const EGG_PATH = "M30 3C15 3 5 30 5 47c0 15 11 26 25 26s25-11 25-26C55 30 45 3 30 3z";
-// her tasarımcıya özgün bir karakter: aksesuarlar yumurtanın 60×80 koordinatında çizilir
-const ACCESSORIES = [
-  { id:"dj", label:"DJ", back:"", front:`
-      <path class="acc-dark-s" d="M7 40Q8 4 30 4T53 40" stroke-width="4"/>
-      <rect class="acc-dark" x="1" y="32" width="9" height="17" rx="4"/><rect class="acc-dark" x="50" y="32" width="9" height="17" rx="4"/>
-      <rect class="acc-hi" x="3" y="35" width="3" height="11" rx="1.5"/><rect class="acc-hi" x="54" y="35" width="3" height="11" rx="1.5"/>` },
-  { id:"pirate", label:"Korsan", back:"", front:`
-      <path class="acc-red" d="M7 22Q30 -6 53 22Q30 14 7 22z"/>
-      <circle class="acc-light" cx="30" cy="12" r="2.2"/>
-      <path class="acc-dark-s" d="M8 26L52 44" stroke-width="1.8"/>
-      <ellipse class="acc-dark" cx="40" cy="36" rx="8.5" ry="8"/>` },
-  { id:"chef", label:"Şef", back:"", front:`
-      <circle class="acc-white" cx="19" cy="2" r="9"/><circle class="acc-white" cx="30" cy="-3" r="10"/><circle class="acc-white" cx="41" cy="2" r="9"/>
-      <rect class="acc-white" x="16" y="2" width="28" height="11" rx="2"/>
-      <path class="acc-line" d="M16 10h28"/>` },
-  { id:"wizard", label:"Büyücü", back:"", front:`
-      <path class="acc-purple" d="M12 15L37 -26L48 15z"/>
-      <ellipse class="acc-purple" cx="30" cy="15" rx="22" ry="4.5"/>
-      <path class="acc-gold" d="M34 -6l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"/>
-      <circle class="acc-gold" cx="24" cy="6" r="1.4"/>` },
-  { id:"nerd", label:"Gözlüklü", back:"", front:`
-      <path class="acc-teal" d="M8 20Q30 -12 52 20Q30 12 8 20z"/>
-      <path class="acc-line-l" d="M13 14Q30 6 47 14M11 18Q30 10 49 18"/>
-      <circle class="acc-teal" cx="30" cy="-2" r="4"/>
-      <circle class="acc-glass" cx="20" cy="36" r="10"/><circle class="acc-glass" cx="40" cy="36" r="10"/>
-      <path class="acc-dark-s" d="M30 35h0.1M10 35l-5-2M50 35l5-2" stroke-width="2"/>` },
-  { id:"crown", label:"Kral", back:"", front:`
-      <path class="acc-gold" d="M13 16L11 0L20 8L30 -4L40 8L49 0L47 16z"/>
-      <circle class="acc-red" cx="30" cy="9" r="2.6"/><circle class="acc-blue" cx="19" cy="12" r="1.8"/><circle class="acc-blue" cx="41" cy="12" r="1.8"/>` },
-  { id:"party", label:"Parti", back:"", front:`
-      <path class="acc-pink" d="M18 14L30 -22L42 14z"/>
-      <path class="acc-line-l" d="M22 3L35 -5M20 9L38 -1"/>
-      <circle class="acc-gold" cx="30" cy="-23" r="4"/>` },
-  { id:"cap", label:"Kasketli", back:"", front:`
-      <path class="acc-blue" d="M8 22Q30 -10 52 22z"/>
-      <path class="acc-blue" d="M30 20Q50 16 62 24Q46 26 30 22z"/>
-      <circle class="acc-light" cx="30" cy="5" r="2"/>` }
-];
-function eggSvg(mood, acc){
-  const f = FACE[mood], dx = (Math.random()*3-1.5).toFixed(1), dy = (-1-Math.random()*1.2).toFixed(1);
-  const eye = cx => `<circle class="egg-eye-w" cx="${cx}" cy="36" r="7.6"/><circle class="egg-eye-p" cx="${(cx+ +dx).toFixed(1)}" cy="${(36+ +dy).toFixed(1)}" r="3.3"/><circle class="egg-eye-g" cx="${(cx+ +dx-1).toFixed(1)}" cy="${(36+ +dy-1.2).toFixed(1)}" r=".9"/>`;
-  return `<svg viewBox="0 0 70 92" aria-hidden="true">
-    <g class="egg-arm egg-arm--l"><path d="M14 50Q5 54 9 64"/><circle cx="9" cy="64" r="2.8"/></g>
-    <g class="egg-arm egg-arm--r"><path d="M56 50Q65 54 61 64"/><circle cx="61" cy="64" r="2.8"/></g>
-    <g transform="translate(5 2)">
-      <path class="egg-body" d="${EGG_PATH}"/>
-      <path d="${EGG_PATH}" fill="url(#eggShade)"/>
-      <ellipse cx="18" cy="19" rx="6" ry="10" fill="url(#eggShine)" transform="rotate(-24 18 19)"/>
-      <path class="egg-brow" d="${f.brows[0]}"/><path class="egg-brow" d="${f.brows[1]}"/>
-      ${eye(20)}${eye(40)}
-      <path class="egg-beak" d="M26 44.5q4-2.5 8 0l-4 4z"/>
-      <path class="egg-mouth" d="${f.mouth}"/>
-      <path class="egg-blush" d="M10 47l3.5-1.5M12 49l3.5-1.5M46.5 45.5l3.5 1.5M44.5 47.5l3.5 1.5"/>
-      <path class="egg-sweat" d="M50 20c2.4 4.4 3.4 7 0 9-3.4-2-2.4-4.6 0-9z"/>
-      ${acc ? `<g class="egg-acc">${acc.front}</g>` : ""}
-    </g>
-  </svg>`;
+// boştayken ara ara bir imleç kartların üstünde gezinir
+async function wander(){
+  if(REDUCED || document.hidden || document.body.classList.contains("locked") || !$("p-board").classList.contains("on")) return;
+  if($("cursors").childElementCount > 1 || document.querySelector(".modal-bg.on")) return;
+  const cards = [...document.querySelectorAll(".kitem")].filter(c=>{ const r=c.getBoundingClientRect(); return r.top>80 && r.bottom<innerHeight-20; });
+  if(!cards.length) return;
+  const card = pickOne(cards), it = [...D.prog, ...D.backlog].find(i=>i.key===card.dataset.key);
+  const name = pickOne(it?.owners?.length ? it.owners : teamNames()); if(!name) return;
+  const c = makeCursor(name), [x,y] = fromEdge(); moveEl(c, x, y, 0); await sleep(30);
+  const r = card.getBoundingClientRect();
+  moveEl(c, r.left + r.width*(.3+Math.random()*.4), r.top + r.height*(.3+Math.random()*.3), 1300);
+  await sleep(1400);
+  card.classList.add("peek");
+  if(Math.random() < .6) await talk(c, pickOne(IDLE), 1500); else await sleep(900);
+  card.classList.remove("peek");
+  leave(c);
 }
-// ekip renkleri ve karakterleri sabit sırayla dağıtılır → herkes farklı
-const eggAcc = name => { const i = teamNames().indexOf(name); return ACCESSORIES[(i<0?hash(name):i) % ACCESSORIES.length]; };
-const eggColor = name => { const i = teamNames().indexOf(name); return `var(${EGG_COLORS[(i<0?hash(name):i) % EGG_COLORS.length]})`; };
-
-async function peek(name, text, ms=3000){
-  const layer = $("peeks"); if(!layer) return;
-  const W = innerWidth, H = innerHeight, edge = pickOne(["bottom","bottom","left","right"]);
-  const mood = moodOf(loads()[name]||0);
-  const p = document.createElement("div");
-  p.className = "peeker"; p.dataset.edge = edge; p.dataset.mood = mood; p.style.setProperty("--egg", eggColor(name));
-  const at = edge==="bottom" ? W*(.12 + Math.random()*.7) : H*(.3 + Math.random()*.5);
-  if(edge==="bottom") p.style.left = `${Math.round(at)}px`; else p.style.top = `${Math.round(at)}px`;
-  p.innerHTML = `<div class="peeker-rot"><div class="peeker-egg">${eggSvg(mood, eggAcc(name))}</div></div>`;
-  const say = document.createElement("div"); say.className = "peek-say"; say.dataset.edge = edge; say.style.setProperty("--egg", eggColor(name));
-  say.innerHTML = `<b></b><span></span>`; say.querySelector("b").textContent = name.split(/\s+/)[0]; say.querySelector("span").textContent = text;
-  if(edge==="bottom"){ say.style.left = `${Math.round(Math.min(at, W-300))}px`; }
-  else say.style.top = `${Math.round(at - 120)}px`;
-  layer.append(p, say);
-  await sleep(30); p.classList.add("out");
-  await sleep(550); say.classList.add("on"); p.classList.add("wave");
-  await sleep(ms);
-  say.classList.remove("on"); p.classList.remove("wave");
-  await sleep(200); p.classList.remove("out");
-  await sleep(600); p.remove(); say.remove();
-}
-
-async function eggTalk(trigger){
-  if(peeking || REDUCED || document.hidden || document.body.classList.contains("locked") || document.querySelector(".modal-bg.on")) return;
-  const names = teamNames(); if(!names.length) return;
-  peeking = true;
-  try{
-    const c = calc(), per = loads(), lv = LEVEL(c.pct);
-    const free = n => SP_PER_DESIGNER - (per[n]||0);
-    let a = pickOne(names.length>1 ? names.filter(n=>n!==lastPeeker) : names); lastPeeker = a;
-    const other = () => { const o = names.filter(n=>n!==a); return o.length ? pickOne(o) : null; };
-    const pair = ()=>{ const ok = TALK[lv].filter(([q])=>!recent.includes(q)); const p = pickOne(ok.length?ok:TALK[lv]); recent.push(p[0]); if(recent.length>40) recent.shift(); return p; };
-    const over = names.filter(n=>free(n) < 0), roomy = names.filter(n=>free(n) >= 3);
-    const r = Math.random();
-    if(trigger==="up"){ await peek(a, fresh([`Sprint %${c.pct} oldu`, `Yeni iş geldi, %${c.pct}`, `+ efor! Şimdi %${c.pct}`, `Hop, %${c.pct} olduk`])); }
-    else if(trigger==="down"){ await peek(a, fresh(["Biraz rahatladık 😮‍💨","Oh be, yer açıldı","İyi ki çıkardık onu",`%${c.pct}'e indik`])); }
-    else if(trigger==="level"){ const [q, ans] = pair(); await peek(a, q); const b=other(); if(b) await peek(b, ans); }
-    else if(r < .3){ await peek(a, fresh(critique())); if(Math.random() < .35){ const b=other(); if(b) await peek(b, fresh(FUN_REPLY)); } }
-    else if(over.length && r < .45){ a = pickOne(over); await peek(a, fresh([`Ben ${fmt(per[a])} SP'deyim 😰`, "Bana yeni iş yok, tamam mı?", "Kabuğum çatlamak üzere", `${fmt(-free(a))} SP fazlam var 😵`])); }
-    else if(roomy.length && r < .52){ a = pickOne(roomy); await peek(a, fresh([`Bende ${fmt(free(a))} SP boşluk var`, "Ben bir iş daha alabilirim", "Benim takvimim müsait 🙋"])); }
-    else if(r < .66){ await peek(a, fresh(SONGS), 3600); }
-    else if(r < .84){ await peek(a, fresh(FUN)); }
-    else { const [q] = pair(); await peek(a, q); }
-  } finally { peeking = false; }
-}
-function renderEggs(c){
-  const lv = LEVEL(c.pct);
-  if(lastPlanned !== null && c.planned !== lastPlanned) eggTalk(c.planned > lastPlanned ? "up" : "down");
-  else if(eggLevel && lv !== eggLevel) eggTalk("level");
-  eggLevel = lv; lastPlanned = c.planned;
-}
-setInterval(()=>eggTalk(), 6000);
+setInterval(wander, 7000);
 
 /* ================= konfeti ================= */
 function confetti(){
@@ -814,6 +702,7 @@ function subscribe(){
     if(canEdit || !p.new?.data) return;
     const fresh = (p.new.data.added||[]).filter(k=>!S.added.includes(k)), rects = Object.fromEntries(fresh.map(k=>[k, cardRect(k)]));
     S = Object.assign(EMPTY(), p.new.data); render();
+    fresh.forEach((k,i)=>{ const it=D.backlog.find(x=>x.key===k); if(it) setTimeout(()=>carry(it, rects[k]), i*400); });
   }).on("postgres_changes",{event:"*",schema:"public",table:"sprint_history"}, async ()=>{
     const hs = await sb.from("sprint_history").select("data").order("created_at",{ascending:false}); if(!hs.error){ H = hs.data.map(r=>r.data); render(); }
   }).subscribe();
