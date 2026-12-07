@@ -304,3 +304,4 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 
 /* ---- 24. Geçmiş detay tablosu ---- */
 #histBody .table td.mono { white-space: nowrap; }
+#histBody .btn-danger.confirm { background-color: var(--danger-soft-bg); border-color: var(--danger); }

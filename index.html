@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072022">
-<link rel="stylesheet" href="sprint.css?v=202612072022">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072025">
+<link rel="stylesheet" href="sprint.css?v=202612072025">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -457,10 +457,18 @@ function openHist(i){
     ${adj.length?`<div class="chips" style="margin:0 0 var(--space-4)">${adj.map(a=>`<span class="chip on">${esc(up(a.type||""))} <span class="chip-n">${num(a.count)}K · ${fmt(num(a.days))}G</span></span>`).join("")}</div>`:""}
     <table class="table"><thead><tr><th>ID</th><th>İş</th><th>PO</th><th class="num">Boyut</th><th class="num">SP</th></tr></thead><tbody>${arr(h.existing_sprint_items).length ? rows(h.existing_sprint_items,"existing") : (exSP(h) ? `<tr><td class="mono">—</td><td class="muted">Planlama öncesi devam eden işler (iş detayı yok)</td><td></td><td class="num"><span class="badge blue">TOPLAM</span></td><td class="num mono">${fmt(exSP(h))}</td></tr>` : "")}${rows(h.newly_planned_items,"new")}</tbody></table>
     ${h.planning_note?`<div class="callout" style="margin-top:var(--space-4)"><span class="nt">Not</span>${esc(h.planning_note)}</div>`:""}
-    <div class="modal-acts"><button class="btn btn-lg" data-dl="${i}">PNG indir</button><button class="btn btn-lg" data-close>Kapat</button></div>`;
+    <div class="modal-acts"><button class="btn btn-lg btn-danger owner-only" data-del-h="${i}" style="margin-right:auto">Sil</button><button class="btn btn-lg" data-dl="${i}">PNG indir</button><button class="btn btn-lg" data-close>Kapat</button></div>`;
   $("histModal").classList.add("on");
 }
-$("histBody").addEventListener("click", e=>{ const b=e.target.closest("[data-dl]"); if(b) downloadSummary(H[+b.dataset.dl]).catch(err=>{ console.warn(err); toast("Özet görseli oluşturulamadı", "err"); }); });
+$("histBody").addEventListener("click", async e=>{
+  const b=e.target.closest("[data-dl]"); if(b) return downloadSummary(H[+b.dataset.dl]).catch(err=>{ console.warn(err); toast("Özet görseli oluşturulamadı", "err"); });
+  const del=e.target.closest("[data-del-h]"); if(!del || !canEdit) return;
+  if(!del.classList.contains("confirm")){ del.classList.add("confirm"); del.textContent="Emin misiniz? Kalıcı olarak sil"; setTimeout(()=>{ if(del.isConnected){ del.classList.remove("confirm"); del.textContent="Sil"; } }, 4000); return; }
+  const h=H[+del.dataset.delH]; if(!h) return; del.disabled=true;
+  if(cloud){ const {error} = await sb.from("sprint_history").delete().eq("archive_id", h.archive_id); if(error){ del.disabled=false; return denied(error); } }
+  H = H.filter(x=>x!==h); $("histModal").classList.remove("on"); render();
+  toast(`${longDate(new Date(h.created_at))} planlaması silindi`, "ok");
+});
 $("hist").addEventListener("click", e=>{ const c=e.target.closest("[data-h]"); if(c) openHist(+c.dataset.h); });
 
 /* ================= etkileşim ================= */
