@@ -579,7 +579,7 @@ async function downloadSummary(rec){
   const rows = Math.max(prog.length, added.length, 1);
   const adj = rec.availability_adjustments || [];
   const H = 230 + 190 + 110 + 22 + rows*ROW + 30 + (adj.length ? 70 : 0) + (rec.planning_note ? 110 : 0) + 40;
-  const dpr = 2, cv = document.createElement("canvas"); cv.width = W*dpr; cv.height = H*dpr;
+  const OUT_W = 1200, dpr = OUT_W / W, cv = document.createElement("canvas"); cv.width = OUT_W; cv.height = Math.round(H*dpr);   // çıktı 1200 px genişlik, yükseklik içeriğe göre
   const g = cv.getContext("2d"); g.scale(dpr, dpr);
   const rr = (x,y,w,h,r,fill,stroke) => { g.beginPath(); g.roundRect(x,y,w,h,r); if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=1; g.stroke(); } };
   const text = (t,x,y,{size=20,weight=500,color=col.ink,font=sans,align="left",max}={}) => {
