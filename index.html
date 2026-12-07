@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072025">
-<link rel="stylesheet" href="sprint.css?v=202612072025">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072027">
+<link rel="stylesheet" href="sprint.css?v=202612072027">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -353,7 +353,7 @@ function effortHtml(it, col){
 function itemCard(it, col){
   const v = spOf(it), sz = sizeOf(it);
   const move = col==="bBacklog" ? `<button class="btn btn-sm btn-primary move" data-act="add">Sprinte al →</button>`
-             : col==="bNew" ? `<button class="btn btn-sm move" data-act="remove">↩ Backlog</button>` : "";
+             : col==="bNew" ? `<button class="btn btn-sm move back" data-act="remove">↩ Backlog'a geri al</button>` : "";
   return `<article class="kitem ${seen[col].has(it.key)?"":"enter"} ${col==="bProg"?"locked":""}" style="--sz:${sz?SIZE_VAR(sz):"var(--line)"}" draggable="${canEdit && col!=="bProg"}" data-key="${esc(it.key)}" data-col="${col}">
     ${move}
     <div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}<span class="mono">${esc(it.id||"ID YOK")}</span></div>
