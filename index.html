@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072018">
-<link rel="stylesheet" href="sprint.css?v=202612072018">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072022">
+<link rel="stylesheet" href="sprint.css?v=202612072022">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -432,16 +432,19 @@ function renderTeam(c){
   $("sizeLegend").innerHTML = keys.map(k=>`<div><i style="width:12px;height:12px;border-radius:4px;background:${k==="—"?"var(--ink-faint)":SIZE_VAR(k)}"></i>${k==="—"?"Efor yok":k}<span>${cnt[k]}</span></div>`).join("");
 }
 const num = v => Number(v)||0;
+const exSP = h => h.existing_sp != null ? num(h.existing_sp) : arr(h.existing_sprint_items).reduce((t,i)=>t+num(i.story_point),0);
+const itemCount = h => num(h.active_item_count) || (arr(h.existing_sprint_items).length + arr(h.newly_planned_items).length);
 const arr = v => Array.isArray(v) ? v : [];
 function renderHist(){
   $("histCount").textContent = H.length;
-  $("hist").innerHTML = H.length ? H.map((h,i)=>{ const d=new Date(h.created_at); const added=arr(h.newly_planned_items), ex=arr(h.existing_sprint_items), pct=num(h.usage_percentage);
-    return `<div class="card rise hcard" data-h="${i}" style="animation-delay:${Math.min(i,8)*.04}s;cursor:pointer">
-      <div class="eyebrow">${esc(longDate(d))}</div>
+  const order = H.map((h,i)=>i).sort((a,b)=>String(H[a].created_at).localeCompare(String(H[b].created_at)));
+  $("hist").innerHTML = H.length ? order.map((i,pos)=>{ const h=H[i], d=new Date(h.created_at); const added=arr(h.newly_planned_items), pct=num(h.usage_percentage);
+    return `<div class="card rise hcard" data-h="${i}" style="animation-delay:${Math.min(pos,8)*.04}s;cursor:pointer">
+      <div class="eyebrow">${esc(longDate(d))}${h.planning_time?` · ${esc(h.planning_time)}`:""}</div>
       <div class="title sm">${fmt(num(h.planned_sp))} / ${fmt(num(h.net_capacity))} SP</div>
       <div class="progress" style="margin:var(--space-4) 0"><i style="width:${Math.min(100,pct)}%;${pct>100?"background:var(--danger)":pct>90?"background:var(--warn)":""}"></i></div>
-      <div class="sub">${num(h.designer_count)} tasarımcı · ${added.length+ex.length} iş · %${pct} dolu</div>
-      ${added.length?`<div class="hint-text">Yeni: ${esc(added.slice(0,3).map(t=>t.project).join(" · "))}${added.length>3?` +${added.length-3}`:""}</div>`:""}
+      <div class="sub">${num(h.designer_count)} tasarımcı · ${itemCount(h)} iş · %${pct} dolu</div>
+      ${added.length?`<div class="hint-text">Eklenen ${added.length} iş · ${fmt(added.reduce((t,x)=>t+num(x.story_point),0))} SP: ${esc(added.slice(0,3).map(t=>t.project).join(" · "))}${added.length>3?` +${added.length-3}`:""}</div>`:""}
     </div>`; }).join("")
     : `<div class="card" style="grid-column:1/-1">${emptyRep("Henüz kapatılmış sprint yok","“Sprinti Kapat” dediğinizde planlamanın anlık görüntüsü burada saklanır.")}</div>`;
 }
@@ -452,7 +455,7 @@ function openHist(i){
     <h3>Sprint planlaması</h3>
     <div class="bignums" style="grid-template-columns:repeat(4,1fr)">${[["Net kapasite",fmt(num(h.net_capacity)),"SP"],["Planlanan",fmt(num(h.planned_sp)),"SP"],["Doluluk","%"+num(h.usage_percentage),""],["Tasarımcı",num(h.designer_count),""]].map(([k,n,u])=>`<div class="bignum"><div class="n sm">${n}<span class="u">${u}</span></div><div class="k">${k}</div></div>`).join("")}</div>
     ${adj.length?`<div class="chips" style="margin:0 0 var(--space-4)">${adj.map(a=>`<span class="chip on">${esc(up(a.type||""))} <span class="chip-n">${num(a.count)}K · ${fmt(num(a.days))}G</span></span>`).join("")}</div>`:""}
-    <table class="table"><thead><tr><th>ID</th><th>İş</th><th>PO</th><th class="num">Boyut</th><th class="num">SP</th></tr></thead><tbody>${rows(h.existing_sprint_items,"existing")}${rows(h.newly_planned_items,"new")}</tbody></table>
+    <table class="table"><thead><tr><th>ID</th><th>İş</th><th>PO</th><th class="num">Boyut</th><th class="num">SP</th></tr></thead><tbody>${arr(h.existing_sprint_items).length ? rows(h.existing_sprint_items,"existing") : (exSP(h) ? `<tr><td class="mono">—</td><td class="muted">Planlama öncesi devam eden işler (iş detayı yok)</td><td></td><td class="num"><span class="badge blue">TOPLAM</span></td><td class="num mono">${fmt(exSP(h))}</td></tr>` : "")}${rows(h.newly_planned_items,"new")}</tbody></table>
     ${h.planning_note?`<div class="callout" style="margin-top:var(--space-4)"><span class="nt">Not</span>${esc(h.planning_note)}</div>`:""}
     <div class="modal-acts"><button class="btn btn-lg" data-dl="${i}">PNG indir</button><button class="btn btn-lg" data-close>Kapat</button></div>`;
   $("histModal").classList.add("on");
@@ -618,7 +621,10 @@ async function downloadSummary(rec){
       text(`${fmt(Number(it.story_point)||0)} SP`, x+cw-16, yy+30, {size:17, weight:600, color:col.soft, font:mono, align:"right"});
     });
   };
-  list("Devam eden işler", prog, P, col.info);
+  if(prog.length || !exSP(rec)) list("Devam eden işler", prog, P, col.info);
+  else { text("DEVAM EDEN İŞLER", P, y, {size:15, weight:700, color:col.info, font:mono});
+    text(`${fmt(exSP(rec))} SP`, P+cw, y, {size:15, weight:600, color:col.soft, font:mono, align:"right"});
+    rr(P, y+22, cw, ROW-8, 12, col.surf, col.line); text(`Planlama öncesi doluluk · ${fmt(exSP(rec))} SP (iş detayı yok)`, P+20, y+52, {size:19, color:col.soft, max: cw-40}); }
   list("Bu sprinte eklenen", added, P+cw+GAP, col.accent);
   y += 22 + rows*ROW + 30;
 
@@ -799,7 +805,7 @@ async function enter(){
   }
   else { gate("open"); sync(); }
   if(!booted){ booted = true; subscribe(); }
-  if(canEdit) migrateLegacy();
+
 }
 sb.auth.onAuthStateChange((ev)=>{ if(ev==="SIGNED_IN" && !role) enter(); if(ev==="SIGNED_OUT"){ role=null; session=null; canEdit=false; cloud=false; gate("login"); } });
 $("logoutBtn").onclick = async ()=>{ await sb.auth.signOut(); };

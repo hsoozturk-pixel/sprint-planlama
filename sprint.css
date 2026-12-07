@@ -301,3 +301,6 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 
 /* ---- 23. Devam eden işler özeti (KPI satırında) ---- */
 .prog-sum .prog-acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
+
+/* ---- 24. Geçmiş detay tablosu ---- */
+#histBody .table td.mono { white-space: nowrap; }

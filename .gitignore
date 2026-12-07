@@ -6,3 +6,4 @@ matcha-ds/*
 !matcha-ds/matcha.css
 AGENTS.md
 test-local.html
+supabase/gecmis-*.sql
