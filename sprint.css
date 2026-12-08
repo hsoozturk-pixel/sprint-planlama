@@ -48,6 +48,8 @@ body {
 .app { max-width: var(--container-wide); margin: 0 auto; padding: var(--space-7) var(--space-8) 120px; }
 .brand-mark { width: 60px; height: 60px; border-radius: var(--radius-xl); display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); flex: none; }
 .brand-mark svg { width: 34px; height: 34px; }
+.brand-mark.emblem { background: none; border: 0; }
+.brand-mark.emblem img { width: 100%; height: 100%; display: block; }
 .rise { animation: riseIn var(--dur-slow) var(--ease-smooth) both; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .kbd { font-family: var(--mono); font-size: var(--fs-xs); padding: 2px var(--space-2); border-radius: var(--radius-xs); border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); }
