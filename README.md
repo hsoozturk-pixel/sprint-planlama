@@ -8,3 +8,10 @@ Haftalık design sprint toplantısında ekran paylaşılarak kullanılan planlam
 - **Tasarım:** Matcha DS (`matcha-ds/matcha.css`) + sayfaya özel `sprint.css`.
 
 Kısayollar (düzenleme modunda): `T` toplantı modu · `1`–`7` boyut · `Enter` sprinte al · `←` `→` gezin · `Esc` çık.
+
+## Sprint Analytics (Analitik sekmesi)
+
+- **Planlama verisi:** kapatılan sprint kayıtları (Supabase `sprint_history`) değişmez snapshot olarak kullanılır.
+- **Plansız işler:** Google Sheet haftalık sekmelerinde arka planı `#FFF2CC` olan satırlar. Sheet giriş sonrası xlsx olarak indirilir, hücre stilleri tarayıcıda okunur (API anahtarı ya da backend yok).
+- **Sekme eşleme:** sekme adlarında yıl olmadığı için yıl, Sheet'teki yeniden eskiye sıralamadan çıkarılır; sekme başlangıcı sprint haftasının içinde olmalı (30 Kasım → "1-4 Dec").
+- **Hesaplama:** `analytics-core.js` (saf fonksiyonlar). Testler: `npm test`; gerçek xlsx ile uçtan uca: `XLSX_PATH=/yol/book.xlsx npm test`.

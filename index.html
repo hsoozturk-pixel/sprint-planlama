@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
-<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612072027">
-<link rel="stylesheet" href="sprint.css?v=202612072027">
+<link rel="stylesheet" href="matcha-ds/matcha.css?v=202612081934">
+<link rel="stylesheet" href="sprint.css?v=202612081934">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -60,6 +60,7 @@
     <button class="on" data-p="board"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/></svg>Pano</button>
     <button data-p="team"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.6c2.4.2 4 1.8 4.6 4.4"/></svg>Ekip Yükü</button>
     <button data-p="hist"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Geçmiş <span class="tab-count" id="histCount">0</span></button>
+    <button data-p="analytics"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analitik</button>
   </div>
 
   <!-- PANO -->
@@ -150,6 +151,9 @@
 
   <!-- GEÇMİŞ -->
   <div class="panel" id="p-hist"><div class="hist" id="hist"></div></div>
+
+  <!-- SPRINT ANALYTICS -->
+  <div class="panel" id="p-analytics"></div>
 </div>
 
 <!-- UYGUNLUK MODALI -->
@@ -220,6 +224,7 @@
 
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { initAnalytics } from "./analytics-ui.js?v=202612081934";
 /* ================= ayarlar ================= */
 const SUPABASE_URL = "https://djbeexcnfmlrwytyfmel.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqYmVleGNuZm1scnd5dHlmbWVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0NzI0NjMsImV4cCI6MjEwODA0ODQ2M30.wwj4PIU52zQ_xSe2AZ9q__Uap3bjw1RK3lh59ZFzY3A";
@@ -238,7 +243,8 @@ const LS = "dsp-cache-v3";
 /* ================= durum ================= */
 const EMPTY = () => ({designers:6, adjs:[], efforts:{}, added:[]});
 let S = Object.assign(EMPTY(), JSON.parse(localStorage.getItem(LS) || "{}"));
-let H = [];                 // geçmiş planlamalar (eski şema alan adlarıyla)
+let H = [];
+let analytics = null;     // Sprint Analytics modülü (analytics-ui.js)                 // geçmiş planlamalar (eski şema alan adlarıyla)
 let cloud = false, session = null, canEdit = false, saveTimer = null;
 let D = {backlog:[], prog:[], loaded:false, syncedAt:null, error:null};
 let seen = {bBacklog:new Set(), bProg:new Set(), bNew:new Set()};
@@ -409,7 +415,7 @@ function render(){
   const sum = l => fmt(l.reduce((s,i)=>s+(spOf(i)||0),0))+" SP";
   $("cBacklog").textContent=c.backlog.length; $("cNew").textContent=c.added.length;
   $("spBacklog").textContent=sum(c.backlog); $("spNew").textContent=sum(c.added);
-  renderTeam(c); renderHist();
+  renderTeam(c); renderHist(); analytics?.refresh();
 }
 function rel(d){ const s=Math.floor((Date.now()-d)/1000); if(s<20) return "az önce"; const m=Math.floor(s/60); return m<1? s+" sn önce" : m<60? m+" dk önce" : Math.floor(m/60)+" sa önce"; }
 
@@ -510,7 +516,7 @@ $("q").addEventListener("input", e=>{ q=e.target.value.toLocaleLowerCase("tr").t
 $("dMinus").onclick = ()=>{ if(!canEdit) return; S.designers=Math.max(1,S.designers-1); save(); render(); };
 $("dPlus").onclick = ()=>{ if(!canEdit) return; S.designers=Math.min(30,S.designers+1); save(); render(); };
 $("syncBtn").onclick = sync;
-$("tabs").onclick = e=>{ const b=e.target.closest("button"); if(!b) return; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id==="p-"+b.dataset.p)); };
+$("tabs").onclick = e=>{ const b=e.target.closest("button"); if(!b) return; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id==="p-"+b.dataset.p)); if(b.dataset.p==="analytics") analytics?.show(); };
 
 // uygunluk modalı
 function openAdj(){
@@ -873,6 +879,7 @@ $("teamList").onclick = async e=>{ const b=e.target.closest("[data-del]"); if(!b
   const {error} = await sb.from("allowed_emails").delete().eq("email", b.dataset.del); if(error) return toast("Silinemedi: "+error.message, "err");
   toast(`${b.dataset.del} kaldırıldı`, "ok"); loadTeam(); };
 
+analytics = initAnalytics({ root: $("p-analytics"), getSheetId: ()=>SHEET_ID, getHistory: ()=>H, isDesigner, toast, esc });
 render(); enter();
 </script>
 </body>
