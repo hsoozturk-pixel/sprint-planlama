@@ -738,20 +738,34 @@ function gate(view, email=""){
   if(view==="open") return;
   if(view==="loading"){ b.innerHTML = `<div class="center-load" style="min-height:120px"><span class="spinner"></span>Kontrol ediliyor…</div>`; return; }
   if(view==="login"){
-    b.innerHTML = `<h1 class="title">Giriş yap</h1><p class="sub" style="margin-top:var(--space-2)">E-posta adresinize tek kullanımlık bir giriş linki gönderilir. Yalnız ekip listesindeki adresler girebilir.</p>
+    if(!email) email = localStorage.getItem("dsp-email") || "";
+    b.innerHTML = `<h1 class="title">Giriş yap</h1><p class="sub" style="margin-top:var(--space-2)">E-posta adresinize tek kullanımlık bir giriş kodu gönderilir. Yalnız ekip listesindeki adresler girebilir.</p>
       <div class="field" style="margin-top:var(--space-6)"><label>E-posta</label><input class="input input-lg" type="email" id="gEmail" autocomplete="email" placeholder="ad@sirket.com" value="${esc(email)}"></div>
-      <button class="btn btn-primary btn-lg btn-block" id="gSend">Giriş linki gönder</button>`;
+      <button class="btn btn-primary btn-lg btn-block" id="gSend">Giriş kodu gönder</button>`;
     const send = async ()=>{ const el=$("gEmail"), v=el.value.trim().toLowerCase();
       if(!/^\S+@\S+\.\S+$/.test(v)){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake"); return; }
       $("gSend").disabled=true;
       const {error} = await sb.auth.signInWithOtp({email:v, options:{emailRedirectTo: location.origin + location.pathname}});
-      if(error){ $("gSend").disabled=false; return toast("Link gönderilemedi: "+error.message, "err"); }
+      if(error){ $("gSend").disabled=false; return toast("Kod gönderilemedi: "+error.message, "err"); }
+      localStorage.setItem("dsp-email", v);
       gate("sent", v); };
     $("gSend").onclick = send; $("gEmail").onkeydown = e=>{ if(e.key==="Enter") send(); }; setTimeout(()=>$("gEmail")?.focus(), 50); return;
   }
   if(view==="sent"){
-    b.innerHTML = `<h1 class="title">E-postanızı kontrol edin</h1><p class="sub" style="margin-top:var(--space-2)"><b style="color:var(--link)">${esc(email)}</b> adresine bir giriş linki gönderdik. Linke bu cihazda tıklayın; sayfa kendiliğinden açılır.</p>
-      <button class="btn btn-lg btn-block" id="gBack">Başka adres dene</button>`;
+    b.innerHTML = `<h1 class="title">Kodu girin</h1><p class="sub" style="margin-top:var(--space-2)"><b style="color:var(--link)">${esc(email)}</b> adresine gönderilen kodu yazın.</p>
+      <div class="field" style="margin-top:var(--space-6)"><label>Giriş kodu</label><input class="input input-lg mono" id="gCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>
+      <button class="btn btn-primary btn-lg btn-block" id="gVerify">Giriş yap</button>
+      <button class="btn btn-ghost btn-block" id="gBack" style="margin-top:var(--space-2)">Başka adres dene</button>`;
+    const verify = async ()=>{ const el=$("gCode"), v=el.value.replace(/\D/g,"");
+      if(v.length<6){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake"); return; }
+      $("gVerify").disabled=true;
+      const {error} = await sb.auth.verifyOtp({email, token:v, type:"email"});
+      if(error){ $("gVerify").disabled=false; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake");
+        return toast(/expired|invalid/i.test(error.message) ? "Kod hatalı ya da süresi dolmuş" : "Giriş yapılamadı: "+error.message, "err"); }
+      gate("loading"); };  /* enter() onAuthStateChange SIGNED_IN ile çalışır */
+    $("gVerify").onclick = verify; $("gCode").onkeydown = e=>{ if(e.key==="Enter") verify(); };
+    $("gCode").oninput = e=>{ const v=e.target.value.replace(/\D/g,""); if(v.length===6 && e.target.dataset.auto!==v){ e.target.dataset.auto=v; verify(); } };
+    setTimeout(()=>$("gCode")?.focus(), 50);
     $("gBack").onclick = ()=>gate("login", email); return;
   }
   if(view==="denied"){
