@@ -744,9 +744,13 @@ function gate(view, email=""){
       <button class="btn btn-primary btn-lg btn-block" id="gSend">Giriş kodu gönder</button>`;
     const send = async ()=>{ const el=$("gEmail"), v=el.value.trim().toLowerCase();
       if(!/^\S+@\S+\.\S+$/.test(v)){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("invalid","shake"); return; }
-      $("gSend").disabled=true;
+      const btn=$("gSend"); btn.disabled=true; btn.innerHTML=`<span class="spinner"></span> Gönderiliyor…`;
       const {error} = await sb.auth.signInWithOtp({email:v, options:{emailRedirectTo: location.origin + location.pathname}});
-      if(error){ $("gSend").disabled=false; return toast("Kod gönderilemedi: "+error.message, "err"); }
+      if(error){ btn.disabled=false; btn.textContent="Giriş kodu gönder"; console.warn("OTP:", error);
+        const m = /rate limit/i.test(error.message) ? "Çok sık kod istendi; birkaç dakika sonra tekrar deneyin."
+          : /sending|smtp|email/i.test(error.message) ? "Mail gönderilemedi (mail sunucusu hatası). Sahibine iletin: "+error.message
+          : "Kod gönderilemedi: "+error.message;
+        return toast(m, "err"); }
       localStorage.setItem("dsp-email", v);
       gate("sent", v); };
     $("gSend").onclick = send; $("gEmail").onkeydown = e=>{ if(e.key==="Enter") send(); }; setTimeout(()=>$("gEmail")?.focus(), 50); return;
