@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
 <link rel="stylesheet" href="matcha-ds/matcha.css?v=202612081934">
-<link rel="stylesheet" href="sprint.css?v=202612082100">
+<link rel="stylesheet" href="sprint.css?v=202612131200">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -231,6 +231,7 @@ const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const LEGACY_ARCHIVE = SUPABASE_URL + "/functions/v1/make-server-463ee12b/archive";
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{persistSession:true, detectSessionInUrl:true, flowType:"implicit"}});
 let SHEET_ID = null;          // Supabase app_config tablosundan, girişten sonra gelir
+let JIRA_BASE = "";           // app_config.jira_base (ör. https://…/browse/); repo'da alan adı tutulmaz
 const SP_PER_DESIGNER = 6, ADJ_FACTOR = 1.2;
 const SIZES = ["XXS","XS","S","M","L","XL","XXL"];
 const SIZE_SP = {XXS:.2,XS:.5,S:1,M:2,L:4,XL:8,XXL:13};
@@ -356,13 +357,19 @@ function effortHtml(it, col){
   if(col==="bProg") return v==null ? wait : tag;
   return `<span class="conn-status warn"><span class="dot"></span>Sheet'te size yok</span>`;
 }
+const JIRA_ID = /^[A-Z][A-Z0-9]+-\d+$/;
+function idHtml(id){
+  if(id && JIRA_BASE && JIRA_ID.test(id))
+    return `<a class="mono kitem-id" href="${esc(JIRA_BASE+id)}" target="_blank" rel="noopener" draggable="false" data-tip="Jira'da aç">${esc(id)} <span aria-hidden="true">↗</span></a>`;
+  return `<span class="mono">${esc(id||"ID YOK")}</span>`;
+}
 function itemCard(it, col){
   const v = spOf(it), sz = sizeOf(it);
   const move = col==="bBacklog" ? `<button class="btn btn-sm btn-primary move" data-act="add">Sprinte al →</button>`
              : col==="bNew" ? `<button class="btn btn-sm move back" data-act="remove">↩ Backlog'a geri al</button>` : "";
   return `<article class="kitem ${seen[col].has(it.key)?"":"enter"} ${col==="bProg"?"locked":""}" style="--sz:${sz?SIZE_VAR(sz):"var(--line)"}" draggable="${canEdit && col!=="bProg"}" data-key="${esc(it.key)}" data-col="${col}">
     ${move}
-    <div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}<span class="mono">${esc(it.id||"ID YOK")}</span></div>
+    <div class="kitem-top">${it.channels.slice(0,3).map(chBadge).join("")}${idHtml(it.id)}</div>
     <h4>${esc(it.name)}</h4>
     ${effortHtml(it, col)}
     <div class="kitem-foot"><span class="po">${esc(it.po||"PO yok")}</span><span class="av-stack">${it.owners.map(avatar).join("") || `<span class="faint">Atanmadı</span>`}</span></div>
@@ -787,6 +794,8 @@ function gate(view, email=""){
 async function loadCloud(){
   const nd = await sb.from("app_config").select("value").eq("key","non_designers").maybeSingle();
   try{ NON_DESIGNERS = new Set((JSON.parse(nd.data?.value || "[]")).map(normName)); }catch{ NON_DESIGNERS = new Set(); }
+  const jb = await sb.from("app_config").select("value").eq("key","jira_base").maybeSingle();
+  const jv = (jb.data?.value || "").trim(); JIRA_BASE = /^https:\/\//.test(jv) ? jv.replace(/\/?$/,"/") : "";
   const cfg = await sb.from("app_config").select("value").eq("key","sheet_id").maybeSingle();
   const raw = (cfg.data?.value || "").trim();
   SHEET_ID = (raw.match(/\/d\/([A-Za-z0-9_-]{20,})/) || raw.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1] || null;

@@ -454,3 +454,8 @@ body.capbar-on .tabs { top: var(--capbar-h); }
   body.an-printing .an-yrow td:first-child { box-shadow: inset 3px 0 0 #f0c94a; }
   body.an-printing * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---- 27. Karttaki Jira ID linki: hover katmanının üstünde kalır ---- */
+.kitem-top .kitem-id { position: relative; z-index: 3; margin-left: auto; font-size: var(--fs-sm); color: var(--ink-faint); text-decoration: none; padding: var(--space-1) var(--space-2); margin-right: calc(-1 * var(--space-2)); border-radius: var(--radius-xs); transition: color var(--dur-fast), background-color var(--dur-fast); }
+.kitem:hover .kitem-top .kitem-id { opacity: 1; color: var(--link); background-color: var(--surface-2); }
+.kitem-top .kitem-id:hover { text-decoration: underline; background-color: var(--tint-link-bg); }
