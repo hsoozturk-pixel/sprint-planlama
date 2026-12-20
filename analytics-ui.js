@@ -3,7 +3,7 @@
    Veri: planlama snapshot'ları (Supabase sprint_history, değişmez)
        + Google Sheet haftalık sekmelerindeki sarı (#FFF2CC) satırlar (xlsx üzerinden, canlı)
    ============================================================ */
-import * as C from "./analytics-core.js?v=202612081934";
+import * as C from "./analytics-core.js?v=202612202200";
 
 const CACHE = "dsp-analytics-v1";
 const MON_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
@@ -28,7 +28,7 @@ export function initAnalytics({ root, getSheetId, getHistory, isDesigner, toast,
     const today = todayIso();
     return snapshots().map(s => {
       const items = (data?.itemsBySprint?.[s.sprint] || []).map(i => ({ ...i, owners: i.owners.filter(isDesigner) }));
-      return { ...C.computeWeek(s, items, { today }), tab: data?.tabMap?.[s.sprint] || null };
+      return { ...C.computeWeek(s, items, { today }), tab: data?.tabMap?.[s.sprint] || (items.some(i => i.tab === C.IN_PROGRESS_TAB) ? C.IN_PROGRESS_TAB : null) };
     });
   }
   async function sync() {
@@ -40,9 +40,12 @@ export function initAnalytics({ root, getSheetId, getHistory, isDesigner, toast,
       const bytes = new Uint8Array(await res.arrayBuffer());
       if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error("Sheet'e erişilemedi (paylaşım ayarını kontrol edin)");
       const sprints = snapshots().map(s => s.sprint), today = todayIso(); let tabMap = {}, dated = [];
-      const wb = await C.readWorkbook(bytes, names => { dated = C.datedTabs(names, today); tabMap = Object.fromEntries(sprints.map(s => [s, C.findTabForSprint(s, names, today)])); return Object.values(tabMap).filter(Boolean); });
-      const itemsBySprint = {};
+      const wb = await C.readWorkbook(bytes, names => { dated = C.datedTabs(names, today); tabMap = Object.fromEntries(sprints.map(s => [s, C.findTabForSprint(s, names, today)])); return [...Object.values(tabMap).filter(Boolean), C.IN_PROGRESS_TAB]; });
+      let itemsBySprint = {};
       for (const s of sprints) if (tabMap[s]) itemsBySprint[s] = C.extractUnplanned(wb.rowsByTab[tabMap[s]] || [], { sprint: s, tab: tabMap[s] });
+      // haftalık sekmesi henüz açılmamış sarı işler: In Progress sekmesinden en son sprinte
+      const ip = C.extractUnplanned(wb.rowsByTab[C.IN_PROGRESS_TAB] || [], { tab: C.IN_PROGRESS_TAB });
+      itemsBySprint = C.mergeInProgress(itemsBySprint, ip, sprints, today);
       // planlama kaydı olmayan yeni haftalık sekmeler (uyarı olarak gösterilir)
       const first = sprints[0] || "9999", used = new Set(Object.values(tabMap));
       const orphanTabs = dated.filter(t => t.start >= first && !used.has(t.name)).map(t => t.name);
@@ -294,8 +297,8 @@ export function initAnalytics({ root, getSheetId, getHistory, isDesigner, toast,
   root.addEventListener("mouseleave", () => tip.classList.remove("on"));
 
   return {
-    show() { shown = true; draw(); const stale = !data || (Date.now() - new Date(data.syncedAt).getTime() > 10 * 60 * 1000); if (stale && getSheetId()) sync(); },
-    refresh() { draw(); },
+    show() { shown = true; draw(); const stale = !data || (Date.now() - new Date(data.syncedAt).getTime() > 10 * 60 * 1000) || snapshots().some(x => !(x.sprint in (data.tabMap || {})));  /* yeni planlama kaydı → yeniden oku */ if (stale && getSheetId()) sync(); },
+    refresh() { draw(); if (shown && data && !loading && getSheetId() && snapshots().some(x => !(x.sprint in (data.tabMap || {})))) sync(); },
     sync
   };
 }

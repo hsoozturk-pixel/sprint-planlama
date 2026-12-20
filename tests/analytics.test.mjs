@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import * as C from "../analytics-core.js";
 import {
   sizeToSp, sizeCode, parseWeekTab, findTabForSprint, datedTabs, extractUnplanned, toSnapshot, computeWeek, aggregate,
   uniqueStats, distribution, selectWeeks, weeklyCsv, readWorkbook, r1
@@ -130,4 +131,18 @@ test("Gerçek xlsx: 8 hafta 32 kayıt / 35.9 SP, 12 Ekim 6.2 SP", { skip: !proce
   per.forEach((items, i) => assert.deepEqual([items.length, r1(items.reduce((t, x) => t + (x.sp || 0), 0))], exp[i], sprints[i]));
   assert.equal(per.flat().length, 32); assert.equal(r1(per.flat().reduce((t, x) => t + (x.sp || 0), 0)), 35.9);
   assert.ok(per.flat().every(i => i.sp != null), "eksik size olmamalı");
+});
+
+test("In Progress sarıları en son sprinte eklenir, haftalık sekmede olanlar atlanır", () => {
+  const ip = [{ jiraId: "DISC-1", sp: 1, owners: [] }, { jiraId: "DISC-2", sp: 2, owners: [] }];
+  const r = C.mergeInProgress({ "2026-12-07": [{ jiraId: "DISC-1", sp: 1 }] }, ip, ["2026-12-07", "2026-12-14", "2026-12-21"], "2026-12-20");
+  assert.deepEqual(r["2026-12-14"].map(i => i.jiraId), ["DISC-2"]);
+  assert.equal(r["2026-12-14"][0].tab, "In Progress");
+  assert.equal(r["2026-12-21"], undefined);
+});
+
+test("Sprint Cuma sonrası kapanmış sayılır", () => {
+  const snap = { sprint: "2026-12-14", gross: 36, net: 36, pre: 7, added: 33.5, planned: 40.5, plannedItems: [] };
+  assert.equal(C.computeWeek(snap, [], { today: "2026-12-18" }).ongoing, true);
+  assert.equal(C.computeWeek(snap, [], { today: "2026-12-19" }).ongoing, false);
 });

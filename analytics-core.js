@@ -178,6 +178,19 @@ export async function readWorkbook(bytes, pickTabs) {
 }
 
 /* ---------- Sarı (plansız) satır çıkarımı ---------- */
+export const IN_PROGRESS_TAB = "In Progress";
+/**
+ * "In Progress" sekmesindeki sarı işleri en son sprinte (bugün ve öncesi) ekler.
+ * Herhangi bir haftalık sekmede zaten bulunan Jira ID'leri atlanır (çift sayım yok).
+ */
+export function mergeInProgress(itemsBySprint, ipItems, sprints, today) {
+  const latest = [...sprints].filter(s => !today || s <= today).sort().pop();
+  if (!latest || !ipItems.length) return itemsBySprint;
+  const seen = new Set(Object.values(itemsBySprint).flat().map(i => i.jiraId).filter(Boolean));
+  const add = ipItems.filter(i => !i.jiraId || !seen.has(i.jiraId)).map(i => ({ ...i, sprint: latest, tab: IN_PROGRESS_TAB }));
+  return { ...itemsBySprint, [latest]: [...(itemsBySprint[latest] || []), ...add] };
+}
+
 export const YELLOW = "FFF2CC";
 const ID_RE = /^[A-Z][A-Z0-9]+-\d+$/;
 const SUMMARY_RE = /^(done|po review|design in progress|content in progress)\s*:/i;
@@ -246,7 +259,7 @@ export function computeWeek(snap, items, { today } = {}) {
     total, remaining: r1(snap.net - total), overrun: r1(Math.max(0, total - snap.net)),
     fill: snap.net > 0 ? total / snap.net * 100 : null,
     conflicts: items.filter(i => i.jiraId && plannedIds.has(i.jiraId)),
-    ongoing: today ? dayNum(today) < dayNum(snap.sprint) + 7 : false,
+    ongoing: today ? dayNum(today) < dayNum(snap.sprint) + 5 : false,   // Pzt–Cuma; Cumartesi itibarıyla kapanmış sayılır
     items
   };
 }
