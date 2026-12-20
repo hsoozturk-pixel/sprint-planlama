@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design Sprint Planlama</title>
 <link rel="stylesheet" href="matcha-ds/matcha.css?v=202612081934">
-<link rel="stylesheet" href="sprint.css?v=202612131200">
+<link rel="stylesheet" href="sprint.css?v=202612202330">
 </head>
 <body>
 <svg class="lg-defs" aria-hidden="true" width="0" height="0" focusable="false">
@@ -692,9 +692,20 @@ async function carry(it, from){
   if(target) target.classList.add("incoming");
   const names = (it.owners.length ? it.owners : [pickOne(teamNames()) || "Ekip"]).slice(0,3);
   const curs = names.map(n=>{ const c=makeCursor(n), [x,y]=fromEdge(); moveEl(c, x, y, 0); return c; });
-  const ghost = document.createElement("div"); ghost.className = "ghost-card";
-  ghost.innerHTML = `<span class="mono"></span><b></b>`;
-  ghost.querySelector(".mono").textContent = it.id || ""; ghost.querySelector("b").textContent = it.name;
+  // taşınan kart, sprint sütununa çizilen gerçek kartın birebir kopyası (tasarım bozulmasın)
+  let ghost;
+  if(target){
+    ghost = target.cloneNode(true);
+    ghost.classList.remove("enter","incoming","landed","peek","dragging");
+    ghost.classList.add("ghost-kitem");
+    ["data-key","data-col","draggable","id"].forEach(a=>ghost.removeAttribute(a));
+    ghost.querySelectorAll(".move,[id]").forEach(n=>n.classList.contains("move") ? n.remove() : n.removeAttribute("id"));
+    ghost.setAttribute("aria-hidden","true");
+  } else {
+    ghost = document.createElement("div"); ghost.className = "ghost-card";
+    ghost.innerHTML = `<span class="mono"></span><b></b>`;
+    ghost.querySelector(".mono").textContent = it.id || ""; ghost.querySelector("b").textContent = it.name;
+  }
   Object.assign(ghost.style, {left:from.left+"px", top:from.top+"px", width:from.width+"px"});
   $("cursors").appendChild(ghost);
   await sleep(30);
@@ -704,6 +715,7 @@ async function carry(it, from){
   await sleep(380);
   const to = (target || $("bNew")).getBoundingClientRect();
   ghost.style.transitionDuration = "900ms";
+  if(target) ghost.style.width = to.width+"px";
   ghost.style.transform = `translate(${Math.round(to.left-from.left)}px, ${Math.round(to.top-from.top)}px) rotate(-2deg)`;
   curs.forEach((c,i)=>moveEl(c, to.left + from.width*(.25+.22*i), to.top + 18 + i*10, 900));
   await sleep(950);

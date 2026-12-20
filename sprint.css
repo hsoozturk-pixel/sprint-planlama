@@ -295,6 +295,10 @@ body.capbar-on .tabs { top: var(--capbar-h); }
 .ghost-card b { font-size: var(--fs-lg); font-weight: 650; line-height: 1.3; }
 .ghost-card.lift { transform: translateY(-10px) rotate(-3deg) scale(1.03); box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 0 0 2px var(--accent); }
 .ghost-card.drop { opacity: 0; }
+/* gerçek kartın kopyası olarak taşınan kart */
+.kitem.ghost-kitem { position: fixed; margin: 0; z-index: 1; pointer-events: none; box-sizing: border-box; transition-property: transform, width, box-shadow, opacity; transition-duration: var(--dur); transition-timing-function: var(--ease-smooth); animation: none; }
+.kitem.ghost-kitem.lift { transform: translateY(-10px) rotate(-3deg) scale(1.03); box-shadow: 0 28px 60px rgba(0,0,0,.55), 0 0 0 2px var(--accent); }
+.kitem.ghost-kitem.drop { opacity: 0; }
 .kitem.incoming { visibility: hidden; }
 .kitem.landed { animation: landed .7s var(--ease-smooth); }
 @keyframes landed { 0% { box-shadow: 0 0 0 2px var(--accent), 0 0 40px color-mix(in srgb, var(--accent) 40%, transparent); transform: scale(1.03); } 100% { box-shadow: 0 8px 24px rgba(0,0,0,.35); transform: none; } }
